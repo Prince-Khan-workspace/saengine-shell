@@ -31,6 +31,7 @@ import { CustomizationMarketplaceSources } from '../../../platform/customization
 import { IDiagnosticsService } from '../../../platform/diagnostics/common/diagnostics.js';
 import { DiagnosticsService } from '../../../platform/diagnostics/node/diagnosticsService.js';
 import { IDownloadService } from '../../../platform/download/common/download.js';
+import { DownloadServiceChannel } from '../../../platform/download/common/downloadIpc.js';
 import { DownloadService } from '../../../platform/download/common/downloadService.js';
 import { INativeEnvironmentService } from '../../../platform/environment/common/environment.js';
 import { GlobalExtensionEnablementService } from '../../../platform/extensionManagement/common/extensionEnablementService.js';
@@ -485,6 +486,9 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 		// Extension Tips
 		const extensionTipsChannel = new ExtensionTipsChannel(accessor.get(IExtensionTipsService));
 		this.server.registerChannel('extensionTipsService', extensionTipsChannel);
+
+		// Download (SAEngine's setups: a window may not read GitHub's release files)
+		this.server.registerChannel('download', new DownloadServiceChannel(accessor.get(IDownloadService)));
 
 		// Checksum
 		const checksumChannel = ProxyChannel.fromService(accessor.get(IChecksumService), this._store);

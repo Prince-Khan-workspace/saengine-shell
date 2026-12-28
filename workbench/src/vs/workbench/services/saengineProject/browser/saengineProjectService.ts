@@ -16,6 +16,7 @@ import { FileChangeType, IFileContent, IFileService } from '../../../../platform
 import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
+import { editableValues, ISaengineProgram, ownsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { IUriIdentityService } from '../../../../platform/uriIdentity/common/uriIdentity.js';
 import { IWorkspaceContextService } from '../../../../platform/workspace/common/workspace.js';
 import { IDecorationData, IDecorationsService } from '../../decorations/common/decorations.js';
@@ -40,6 +41,8 @@ export class SaengineProjectService extends Disposable implements ISaengineProje
 	private protectedResources: ResourceSet;
 	private readonly projectDisposables = this._register(new DisposableStore());
 	private readonly restoreScheduler = this._register(new RunOnceScheduler(() => this.restoreStructure(true), 500));
+
+	protected get program(): ISaengineProgram | undefined { return thisProgram; }
 
 	constructor(
 		@IFileService private readonly fileService: IFileService,
@@ -209,7 +212,8 @@ export class SaengineProjectService extends Disposable implements ISaengineProje
 		if (!project) {
 			return;
 		}
-		const restored = await this.createMissing(project);
+		// A program does not make the files of another one's parts in a project that is there already.
+		const restored = await this.createMissing(project, part => ownsPart(this.program, part) || !!editableValues(this.program, part).length);
 		if (!restored.length) {
 			return;
 		}
@@ -219,15 +223,15 @@ export class SaengineProjectService extends Disposable implements ISaengineProje
 		}
 	}
 
-	/** Creates every missing core item and returns their project-relative names. */
-	private async createMissing(project: ISaengineProject): Promise<string[]> {
+	/** Creates every missing core item (of the parts `of`) and returns their project-relative names. */
+	private async createMissing(project: ISaengineProject, of: (part: string) => boolean = () => true): Promise<string[]> {
 		const created: string[] = [];
 		try {
 			if (!await this.fileService.exists(project.manifest)) {
 				await this.fileService.writeFile(project.manifest, VSBuffer.fromString(JSON.stringify(createManifest(project.name, project.type), undefined, '\t') + '\n'));
 				created.push(basename(project.manifest));
 			}
-			for (const part of projectParts(project.type)) {
+			for (const part of projectParts(project.type).filter(p => of(p.id))) {
 				const folder = joinPath(project.root, part.folder);
 				if (!await this.fileService.exists(folder)) {
 					await this.fileService.createFolder(folder);

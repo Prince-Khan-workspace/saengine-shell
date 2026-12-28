@@ -139,6 +139,31 @@ suite('SAEngine - ProjectService', () => {
 		}, { objects: true, model: true, notified: true });
 	}));
 
+	test('a separate program fills in only the parts it may change', () => runWithFakedTimers({ useFakeTimers: true }, async () => {
+		await fileService.writeFile(joinPath(root, 'Office.saengine'), VSBuffer.fromString(JSON.stringify({ name: 'Office', type: 'building' })));
+		class SoilProjectService extends SaengineProjectService {
+			protected override get program() {
+				return { id: 'soil', name: 'SAEngine Soil', parts: ['soil'], homePart: 'soil', mayEdit: { settings: ['site.location'] } };
+			}
+		}
+		const service = store.add(new SoilProjectService(
+			fileService,
+			new TestContextService(testWorkspace(root)),
+			store.add(new UriIdentityService(fileService)),
+			notifications,
+			new TestDecorationsService(),
+			new NullLogService(),
+		));
+		await detected(service);
+		await timeout(1000);
+
+		assert.deepStrictEqual(await listing(root), [
+			'01 Soil Report/', '01 Soil Report/soil-report.json',
+			'02 Project Settings/', '02 Project Settings/project-settings.json',
+			'Office.saengine',
+		]);
+	}));
+
 	test('a special structure has a structural model as Part 5, and the type can change', async () => {
 		await createService(URI.from({ scheme: Schemas.inMemory, path: '/elsewhere' })).createProject(root, 'Terminal', 'structure');
 		const service = createService();

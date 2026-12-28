@@ -8,8 +8,8 @@ import { toErrorMessage } from '../../../../base/common/errorMessage.js';
 import { MarkdownString } from '../../../../base/common/htmlContent.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { isWindows } from '../../../../base/common/platform.js';
-import { joinPath } from '../../../../base/common/resources.js';
-import { disposableTimeout } from '../../../../base/common/async.js';
+import { dirname, joinPath } from '../../../../base/common/resources.js';
+import { disposableTimeout, retry } from '../../../../base/common/async.js';
 import { URI } from '../../../../base/common/uri.js';
 import { localize, localize2 } from '../../../../nls.js';
 import { Action2, MenuId, registerAction2 } from '../../../../platform/actions/common/actions.js';
@@ -18,10 +18,12 @@ import { IConfigurationService } from '../../../../platform/configuration/common
 import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { IDialogService, IFileDialogService } from '../../../../platform/dialogs/common/dialogs.js';
 import { IDownloadService } from '../../../../platform/download/common/download.js';
+import { DownloadServiceChannelClient } from '../../../../platform/download/common/downloadIpc.js';
 import { IEnvironmentService } from '../../../../platform/environment/common/environment.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
 import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
 import { createDecorator, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
+import { ISharedProcessService } from '../../../../platform/ipc/electron-browser/services.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
 import { INativeHostService } from '../../../../platform/native/common/native.js';
 import { INotificationService, Severity } from '../../../../platform/notification/common/notification.js';
@@ -29,7 +31,7 @@ import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import { IProductService } from '../../../../platform/product/common/productService.js';
 import { IProgressService, ProgressLocation } from '../../../../platform/progress/common/progress.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
-import { asJson, asText, IRequestService } from '../../../../platform/request/common/request.js';
+import { asJson, IRequestService } from '../../../../platform/request/common/request.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { IPathService } from '../../../services/path/common/pathService.js';
@@ -103,11 +105,13 @@ class SAEngineUpdateService implements ISAEngineUpdateService {
 
 	private checking = false;
 	private downloading = false;
+	/** In the shared process: GitHub lets a window read the release list, but not a release's files. */
+	private readonly downloadService: IDownloadService;
 
 	constructor(
 		@IProductService private readonly productService: IProductService,
 		@IRequestService private readonly requestService: IRequestService,
-		@IDownloadService private readonly downloadService: IDownloadService,
+		@ISharedProcessService sharedProcessService: ISharedProcessService,
 		@IChecksumService private readonly checksumService: IChecksumService,
 		@IFileService private readonly fileService: IFileService,
 		@IDialogService private readonly dialogService: IDialogService,
@@ -120,7 +124,9 @@ class SAEngineUpdateService implements ISAEngineUpdateService {
 		@INativeHostService private readonly nativeHostService: INativeHostService,
 		@IPathService private readonly pathService: IPathService,
 		@ILogService private readonly logService: ILogService,
-	) { }
+	) {
+		this.downloadService = new DownloadServiceChannelClient(sharedProcessService.getChannel('download'), () => null);
+	}
 
 	private get product(): ISAEngineProduct {
 		return this.productService as unknown as ISAEngineProduct;
@@ -272,7 +278,7 @@ class SAEngineUpdateService implements ISAEngineUpdateService {
 				cancellable: true,
 			}, async progress => {
 				progress.report({ message: localize('update.readingChecksum', "reading the SHA-256...") });
-				const expected = await this.fetchChecksum(update, cts);
+				const expected = await this.fetchChecksum(update, target, cts);
 				progress.report({ message: update.setupName });
 				await this.downloadService.download(URI.parse(update.setupUrl), target, CALL_SITE, cts.token);
 				if (cts.token.isCancellationRequested) {
@@ -286,7 +292,7 @@ class SAEngineUpdateService implements ISAEngineUpdateService {
 				return expected;
 			}, () => cts.cancel());
 		} catch (error) {
-			await this.fileService.del(target).catch(() => undefined);
+			await this.discard(target);
 			if (!cts.token.isCancellationRequested) {
 				this.logService.error(`[saengine update] download of ${update.setupUrl} failed: ${toErrorMessage(error)}`);
 				this.notificationService.error(localize('update.downloadFailed', "The SAEngine {0} setup could not be downloaded: {1}", update.version, toErrorMessage(error)));
@@ -310,12 +316,28 @@ class SAEngineUpdateService implements ISAEngineUpdateService {
 			{ sticky: true });
 	}
 
-	private async fetchChecksum(update: IAvailableUpdate, cts: CancellationTokenSource): Promise<string> {
-		const context = await this.requestService.request({ type: 'GET', url: update.sha256Url, timeout: 20_000, callSite: CALL_SITE }, cts.token);
-		if (context.res.statusCode !== 200) {
-			throw new Error(localize('update.checksumStatus', "the release's .sha256 file could not be read (HTTP {0})", context.res.statusCode ?? 0));
+	/** A cancelled download holds its file for a moment more. */
+	private async discard(file: URI): Promise<void> {
+		await retry(async () => {
+			if (await this.fileService.exists(file)) {
+				await this.fileService.del(file);
+			}
+		}, 500, 6).catch(error => this.logService.warn(`[saengine update] ${file.fsPath} could not be deleted: ${toErrorMessage(error)}`));
+	}
+
+	/** Reads the release's .sha256 file by way of a file beside `target`. */
+	private async fetchChecksum(update: IAvailableUpdate, target: URI, cts: CancellationTokenSource): Promise<string> {
+		const file = joinPath(dirname(target), `${update.setupName}.${Date.now()}.sha256.tmp`);
+		let text: string;
+		try {
+			await this.downloadService.download(URI.parse(update.sha256Url), file, CALL_SITE, cts.token);
+			text = (await this.fileService.readFile(file)).value.toString();
+		} catch (error) {
+			throw new Error(localize('update.checksumUnread', "the release's .sha256 file could not be read ({0})", toErrorMessage(error)));
+		} finally {
+			await this.discard(file);
 		}
-		const expected = parseSha256File(await asText(context) ?? '', update.setupName);
+		const expected = parseSha256File(text, update.setupName);
 		if (!expected) {
 			throw new Error(localize('update.checksumInvalid', "the release's .sha256 file holds no SHA-256 for {0}", update.setupName));
 		}
