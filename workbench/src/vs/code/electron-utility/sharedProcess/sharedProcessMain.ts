@@ -159,6 +159,8 @@ import { ILocalGitService } from '../../../platform/git/common/localGitService.j
 import { LocalGitService } from '../../../platform/git/node/localGitService.js';
 import { FEM_SOLVER_CHANNEL, IFemSolverService } from '../../../platform/saengine/common/femSolver.js';
 import { FemSolverService } from '../../../platform/saengine/node/femSolverService.js';
+import { IProjectStoreService, PROJECT_STORE_CHANNEL } from '../../../platform/saengine/common/projectStore.js';
+import { ProjectStoreService } from '../../../platform/saengine/node/projectStoreService.js';
 import { SAENGINE_AI_CHANNEL } from '../../../platform/saengine/common/saengineAi.js';
 import { SaengineAiChannel } from '../../../platform/saengine/node/saengineAiServer.js';
 
@@ -435,6 +437,7 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 
 		// SAEngine FEM backend
 		services.set(IFemSolverService, new SyncDescriptor(FemSolverService, undefined, false /* proxied to other processes */));
+		services.set(IProjectStoreService, new SyncDescriptor(ProjectStoreService, undefined, false /* proxied to other processes */));
 
 		// Local Git
 		services.set(ILocalGitService, new SyncDescriptor(LocalGitService, undefined, false /* proxied to other processes */));
@@ -527,6 +530,7 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 
 		// SAEngine FEM backend
 		this.server.registerChannel(FEM_SOLVER_CHANNEL, ProxyChannel.fromService(accessor.get(IFemSolverService), this._store));
+		this.server.registerChannel(PROJECT_STORE_CHANNEL, ProxyChannel.fromService(accessor.get(IProjectStoreService), this._store));
 
 		// SAEngine MCP server (AI assistants), off until a window allows it
 		this.server.registerChannel(SAENGINE_AI_CHANNEL, this._register(new SaengineAiChannel(this.server, accessor.get(ILogService))));

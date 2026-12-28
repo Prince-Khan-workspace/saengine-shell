@@ -21,6 +21,7 @@ import { localize } from '../../../nls.js';
 import { ensureFileSystemProviderError, etag, ETAG_DISABLED, FileChangesEvent, IFileDeleteOptions, FileOperation, FileOperationError, FileOperationEvent, FileOperationResult, FilePermission, FileSystemProviderCapabilities, FileSystemProviderErrorCode, FileType, hasFileAppendCapability, hasFileAtomicReadCapability, hasFileFolderCopyCapability, hasFileReadStreamCapability, hasOpenReadWriteCloseCapability, hasReadWriteCapability, ICreateFileOptions, IFileContent, IFileService, IFileStat, IFileStatWithMetadata, IFileStreamContent, IFileSystemProvider, IFileSystemProviderActivationEvent, IFileSystemProviderCapabilitiesChangeEvent, IFileSystemProviderRegistrationEvent, IFileSystemProviderWithFileAtomicReadCapability, IFileSystemProviderWithFileReadStreamCapability, IFileSystemProviderWithFileReadWriteCapability, IFileSystemProviderWithOpenReadWriteCloseCapability, IReadFileOptions, IReadFileStreamOptions, IResolveFileOptions, IFileStatResult, IFileStatResultWithMetadata, IResolveMetadataFileOptions, IStat, IFileStatWithPartialMetadata, IWatchOptions, IWriteFileOptions, NotModifiedSinceFileOperationError, toFileOperationResult, toFileSystemProviderErrorCode, hasFileCloneCapability, TooLargeFileOperationError, hasFileAtomicDeleteCapability, hasFileAtomicWriteCapability, IWatchOptionsWithCorrelation, IFileSystemWatcher, IWatchOptionsWithoutCorrelation, hasFileRealpathCapability } from './files.js';
 import { readFileIntoStream } from './io.js';
 import { ILogService } from '../../log/common/log.js';
+import { IProjectFileWriter, projectFileWriter, sizeOfEtag, StoreBase } from '../../saengine/common/projectStore.js';
 import { ErrorNoTelemetry } from '../../../base/common/errors.js';
 
 export class FileService extends Disposable implements IFileService {
@@ -384,6 +385,18 @@ export class FileService extends Disposable implements IFileService {
 		const provider = this.throwIfFileSystemIsReadonly(await this.withWriteProvider(resource), resource);
 		const { providerExtUri } = this.getExtUri(provider);
 
+		// SAEngine: the part files of the open project are written by the project store alone.
+		const writer = projectFileWriter.current;
+		if (writer?.handles(resource) && !options?.append) {
+			const buffer = bufferOrReadableOrStream instanceof VSBuffer ? bufferOrReadableOrStream :
+				isReadableStream(bufferOrReadableOrStream) ? await streamToBuffer(bufferOrReadableOrStream) : readableToBuffer(bufferOrReadableOrStream);
+			const stat = await this.writeWithStore(writer, resource, buffer, options);
+			if (stat) {
+				return stat;
+			}
+			bufferOrReadableOrStream = buffer;
+		}
+
 		let writeFileOptions = options;
 		if (hasFileAtomicWriteCapability(provider) && !writeFileOptions?.atomic) {
 			const enforcedAtomicWrite = provider.enforceAtomicWriteFile?.(resource);
@@ -433,6 +446,26 @@ export class FileService extends Disposable implements IFileService {
 		return this.resolve(resource, { resolveMetadata: true });
 	}
 
+
+	/** SAEngine: writes a part file through the project store; undefined when there is no store. */
+	private async writeWithStore(writer: IProjectFileWriter, resource: URI, buffer: VSBuffer, options: IWriteFileOptions | undefined): Promise<IFileStatWithMetadata | undefined> {
+		let base: StoreBase = 'any';
+		if (typeof options?.mtime === 'number' && typeof options.etag === 'string' && options.etag !== ETAG_DISABLED) {
+			const size = sizeOfEtag(options.etag, options.mtime);
+			base = size === undefined ? 'any' : { mtime: options.mtime, size };
+		} else if (!options?.etag && !await this.exists(resource)) {
+			base = 'absent';
+		}
+		const written = await writer.write(resource, buffer, base, options);
+		if (!written) {
+			return undefined;
+		}
+		this._onDidRunOperation.fire(new FileOperationEvent(resource, FileOperation.WRITE));
+
+		// The time and size are those of what was written here, not of what another program may have
+		// saved since: the next save is made from this content.
+		return { ...await this.resolve(resource, { resolveMetadata: true }), ...written, etag: etag(written) };
+	}
 
 	private async peekBufferForWriting(provider: IFileSystemProviderWithFileReadWriteCapability | IFileSystemProviderWithOpenReadWriteCloseCapability, bufferOrReadableOrStream: VSBuffer | VSBufferReadable | VSBufferReadableStream): Promise<VSBuffer | VSBufferReadable | VSBufferReadableStream | VSBufferReadableBufferedStream> {
 		let peekResult: VSBuffer | VSBufferReadable | VSBufferReadableStream | VSBufferReadableBufferedStream;
