@@ -12,7 +12,7 @@ import { ResourceSet } from '../../../../base/common/map.js';
 import { basename, joinPath } from '../../../../base/common/resources.js';
 import { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
-import { FileChangeType, IFileService } from '../../../../platform/files/common/files.js';
+import { FileChangeType, IFileContent, IFileService } from '../../../../platform/files/common/files.js';
 import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
@@ -122,14 +122,16 @@ export class SaengineProjectService extends Disposable implements ISaengineProje
 			return;
 		}
 		let manifest: { [key: string]: unknown };
+		let from: IFileContent | undefined;
 		try {
-			manifest = JSON.parse((await this.fileService.readFile(project.manifest)).value.toString());
+			from = await this.fileService.readFile(project.manifest);
+			manifest = JSON.parse(from.value.toString());
 		} catch {
 			manifest = { ...createManifest(project.name, type) };
 		}
 		manifest.type = type;
 		manifest.parts = projectParts(type).map(p => p.id);
-		await this.fileService.writeFile(project.manifest, VSBuffer.fromString(JSON.stringify(manifest, undefined, '\t') + '\n'));
+		await this.fileService.writeFile(project.manifest, VSBuffer.fromString(JSON.stringify(manifest, undefined, '\t') + '\n'), from && { mtime: from.mtime, etag: from.etag });
 		const changed = { ...project, type };
 		this.setProject(changed);
 		await this.createMissing(changed);

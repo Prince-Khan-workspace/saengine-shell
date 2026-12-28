@@ -11,7 +11,7 @@ import { RunOnceScheduler } from '../../../../base/common/async.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { DisposableStore, IDisposable, IReference, MutableDisposable } from '../../../../base/common/lifecycle.js';
-import { joinPath } from '../../../../base/common/resources.js';
+import { basename, joinPath } from '../../../../base/common/resources.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { ITextModel } from '../../../../editor/common/model.js';
 import { IResolvedTextEditorModel, ITextModelService } from '../../../../editor/common/services/resolverService.js';
@@ -23,6 +23,7 @@ import { IStorageService } from '../../../../platform/storage/common/storage.js'
 import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
 import { defaultButtonStyles } from '../../../../platform/theme/browser/defaultStyles.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
+import { isNewerSchema, newerFormatMessage } from '../../../../platform/saengine/common/projectStore.js';
 import { EditorPane } from '../../../browser/parts/editor/editorPane.js';
 import { DEFAULT_EDITOR_ASSOCIATION, IEditorOpenContext } from '../../../common/editor.js';
 import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
@@ -342,7 +343,7 @@ export abstract class JsonDocumentEditor extends EditorPane {
 			this.showDocumentError({ message: localize('jsonDocument.invalidJson', "This file contains invalid JSON ({0}). Fix it in the text editor; the visual editor will not change it until then.", String(error)) });
 			return;
 		}
-		const shapeError = isObject(parsed) ? this.shapeError(parsed) : { message: localize('jsonDocument.notObject', "This file does not contain a JSON object.") };
+		const shapeError = isObject(parsed) ? isNewerSchema(parsed.schema) ? { message: newerFormatMessage(basename(this.resource!)) } : this.shapeError(parsed) : { message: localize('jsonDocument.notObject', "This file does not contain a JSON object.") };
 		if (shapeError) {
 			this.showDocumentError(shapeError);
 			return;
