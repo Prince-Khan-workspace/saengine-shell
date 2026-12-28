@@ -12314,7 +12314,7 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 		},
 		CladdingRoof: {
 			additionalProperties: false,
-			description: 'The building\'s roof as the components-and-cladding figures see it (B14;\n:func:`saengine.fem.loads.cladding_pressures`).',
+			description: 'The building\'s roof as the components-and-cladding figures see it (B14;\n:func:`saengine.structural.loads.cladding_pressures`).',
 			properties: {
 				form: {
 					default: 'flat',
@@ -13868,7 +13868,7 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 		},
 		FloorSpectra: {
 			additionalProperties: false,
-			description: 'Alpha 9 L5: floor (in-structure) response spectra at chosen floors\n(:mod:`saengine.fem.floor_spectra`), by the code pack\'s ``floorSpectra`` table.',
+			description: 'Alpha 9 L5: floor (in-structure) response spectra at chosen floors\n(:mod:`saengine.structural.floor_spectra`), by the code pack\'s ``floorSpectra`` table.',
 			properties: {
 				method: {
 					default: 'pack',
@@ -14300,7 +14300,7 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 		},
 		HazardSource: {
 			additionalProperties: false,
-			description: 'Alpha 9 C22: where the site\'s hazard values came from when they were looked up online by\nthe site\'s coordinates (:mod:`saengine.gis.hazard_lookup`): the service, the date, the\nquery sent and the values it gave, kept in the project so that reopening it needs no\nnetwork. The values applied are in their own fields (``site.spectral`` etc.) and stay\neditable; the report names this source beside each value that still equals the service\'s.',
+			description: 'Alpha 9 C22: where the site\'s hazard values came from when they were looked up online by\nthe site\'s coordinates (:mod:`saengine.geo.hazard_lookup`): the service, the date, the\nquery sent and the values it gave, kept in the project so that reopening it needs no\nnetwork. The values applied are in their own fields (``site.spectral`` etc.) and stay\neditable; the report names this source beside each value that still equals the service\'s.',
 			properties: {
 				provider: {
 					description: 'The code pack\'s provider id.',
@@ -15257,7 +15257,7 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 		},
 		OpenStructureWind: {
 			additionalProperties: false,
-			description: 'Wind on the members of a special structure by force coefficients (the default pack\'s Part 6 Sec\n2.4, design wind loads on other structures: open signs and lattice frameworks, trussed\ntowers; :mod:`saengine.fem.open_wind`).',
+			description: 'Wind on the members of a special structure by force coefficients (the default pack\'s Part 6 Sec\n2.4, design wind loads on other structures: open signs and lattice frameworks, trussed\ntowers; :mod:`saengine.structural.open_wind`).',
 			properties: {
 				form: {
 					default: 'lattice',
@@ -16459,7 +16459,7 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 		},
 		SnowSite: {
 			additionalProperties: false,
-			description: 'The snow load on the ground and the roof\'s conditions, for the roof snow of the code\npack\'s ``snow`` table (:mod:`saengine.fem.snow_load`; C4 and C1). The roof\'s pitch is Wind >\nCladding: roof form (flat: 0°).',
+			description: 'The snow load on the ground and the roof\'s conditions, for the roof snow of the code\npack\'s ``snow`` table (:mod:`saengine.structural.snow_load`; C4 and C1). The roof\'s pitch is Wind >\nCladding: roof form (flat: 0°).',
 			properties: {
 				groundLoad: {
 					anyOf: [
@@ -16597,7 +16597,7 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 		},
 		SpectralSite: {
 			additionalProperties: false,
-			description: 'C1: the site\'s mapped spectral values (a pack whose ``seismic.designSpectrum`` method is\nmappedSpectral, :mod:`saengine.fem.spectral_hazard`). Give SDS and SD1; or SMS and SM1\n(the design share of the pack makes SDS, SD1); or the multi-period MCER spectrum. S1 sets\nthe lower bound of Cs near faults and the Seismic Design Category E/F; TL the long-period\nbranch.',
+			description: 'C1: the site\'s mapped spectral values (a pack whose ``seismic.designSpectrum`` method is\nmappedSpectral, :mod:`saengine.structural.spectral_hazard`). Give SDS and SD1; or SMS and SM1\n(the design share of the pack makes SDS, SD1); or the multi-period MCER spectrum. S1 sets\nthe lower bound of Cs near faults and the Seismic Design Category E/F; TL the long-period\nbranch.',
 			properties: {
 				sds: {
 					anyOf: [
@@ -17346,7 +17346,7 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 		},
 		WindTopography: {
 			additionalProperties: false,
-			description: 'A hill, ridge or escarpment at the site (the code pack\'s topographic effects; read by\n:func:`saengine.fem.loads.topographic_terms`).',
+			description: 'A hill, ridge or escarpment at the site (the code pack\'s topographic effects; read by\n:func:`saengine.structural.loads.topographic_terms`).',
 			properties: {
 				feature: {
 					default: 'none',
@@ -21800,7 +21800,7 @@ export const FLOOR_PLAN_SCHEMA: IJSONSchema = {
 		},
 		Tower: {
 			additionalProperties: false,
-			description: 'One tower of a building with several towers on a common podium: the plan region whose\nfloors above the podium move on their own (a rigid diaphragm per tower and storey) and whose\ndrift, period and base shear are checked on their own (``saengine.fem.towers``).',
+			description: 'One tower of a building with several towers on a common podium: the plan region whose\nfloors above the podium move on their own (a rigid diaphragm per tower and storey) and whose\ndrift, period and base shear are checked on their own (``saengine.structural.towers``).',
 			properties: {
 				id: {
 					maxLength: 64,
@@ -26942,7 +26942,7 @@ export const SHAPE_SCHEMA: IJSONSchema = {
 		},
 		CableNet: {
 			additionalProperties: false,
-			description: 'A saddle-shaped (hyperbolic paraboloid) net of cables over a rectangle.\n\nIts corners lie at z = 0; the edges rise by ``rise`` at the middle of the x edges and fall by\nit at the middle of the y edges. Cables are drawn as members: a tension-only brace type\n(Part 4) releases the ones a combination compresses (:mod:`saengine.fem.tension_only`);\nprestress and large displacements come with the nonlinear analyses.',
+			description: 'A saddle-shaped (hyperbolic paraboloid) net of cables over a rectangle.\n\nIts corners lie at z = 0; the edges rise by ``rise`` at the middle of the x edges and fall by\nit at the middle of the y edges. Cables are drawn as members: a tension-only brace type\n(Part 4) releases the ones a combination compresses (:mod:`saengine.structural.tension_only`);\nprestress and large displacements come with the nonlinear analyses.',
 			properties: {
 				kind: {
 					const: 'cableNet',
@@ -29736,7 +29736,7 @@ export const SOIL_SCHEMA: IJSONSchema = {
 		},
 		Plot: {
 			additionalProperties: false,
-			description: 'The plot: its corners in the project grid (when the site boundary is not given in\nlatitude/longitude), the side facing the road and the setbacks that leave the buildable\nenvelope (``saengine.gis.plot``).',
+			description: 'The plot: its corners in the project grid (when the site boundary is not given in\nlatitude/longitude), the side facing the road and the setbacks that leave the buildable\nenvelope (``saengine.geo.plot``).',
 			properties: {
 				points: {
 					description: 'Plot corners in the project coordinates [mm], in order around the plot: drawn on the project grid or typed as a rectangle. Used when the site boundary (latitude/longitude) is empty.',
@@ -29796,7 +29796,7 @@ export const SOIL_SCHEMA: IJSONSchema = {
 						},
 					],
 					default: null,
-					description: 'The use and road the plot is checked for against the planning rules (FAR, ground coverage, setbacks; saengine.gis.planning).',
+					description: 'The use and road the plot is checked for against the planning rules (FAR, ground coverage, setbacks; saengine.geo.planning).',
 					title: 'Planning compliance',
 				},
 			},
@@ -42818,7 +42818,7 @@ export const MEP_SCHEMA: IJSONSchema = {
 		},
 		StoryUseEntry: {
 			additionalProperties: false,
-			description: 'A storey\'s use, entered once for the plumbing, HVAC and electrical services\n(:mod:`saengine.mep.uses`).',
+			description: 'A storey\'s use, entered once for the plumbing, HVAC and electrical services\n(:mod:`saengine.services.uses`).',
 			properties: {
 				story: {
 					description: 'Building-model story.',

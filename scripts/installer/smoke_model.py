@@ -270,7 +270,7 @@ def gravity(project: dict, name: str) -> float:
 
 
 def run_analysis(work: Path) -> None:
-    from saengine.fem.combinations import combination_results
+    from saengine.structural.combinations import combination_results
 
     derivation, settings = one_bay()
     project = derivation.project
