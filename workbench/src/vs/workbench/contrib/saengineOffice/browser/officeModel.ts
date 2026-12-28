@@ -318,7 +318,7 @@ export function parsePhasing(text: string | undefined): IPhasing {
 }
 
 /**
- * The elements standing in `phase` with their state, as `saengine.project.phasing.visible_in`:
+ * The elements standing in `phase` with their state, as `saengine.boq.phasing.visible_in`:
  * built before it and still there (existing), built in it (new), taken down in it (demolished),
  * both (temporary); the others are left out.
  */

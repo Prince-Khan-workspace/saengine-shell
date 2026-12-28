@@ -9,12 +9,12 @@ import { IMep, IStory } from './mepDocument.js';
 /**
  * The use of each storey, entered once in the coordination view (07 MEP `storyUses`) and read by
  * the plumbing, the HVAC and the electrical services: the backend maps a use to the row of each
- * service's BNBC table (saengine.mep.uses). The roof and plant storeys are not occupied: every
+ * service's BNBC table (saengine.services.uses). The roof and plant storeys are not occupied: every
  * service leaves them out.
  */
 export type StoryUseKey = 'residential' | 'office' | 'retail' | 'supermarket' | 'restaurant' | 'hotel' | 'hospital' | 'school' | 'bank' | 'assembly' | 'industrial' | 'storage' | 'parking' | 'services' | 'roof';
 
-/** The keys of saengine.mep.uses.STORY_USES, in its order. */
+/** The keys of saengine.services.uses.STORY_USES, in its order. */
 export const STORY_USE_KEYS: readonly StoryUseKey[] = ['residential', 'office', 'retail', 'supermarket', 'restaurant', 'hotel', 'hospital', 'school', 'bank', 'assembly', 'industrial', 'storage', 'parking', 'services', 'roof'];
 
 export interface IStoryUseEntry {

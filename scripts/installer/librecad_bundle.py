@@ -101,7 +101,11 @@ def find_program_dir(source: Path) -> Path:
     if (source / PROGRAM).is_file():
         return source
     hits = sorted(
-        (p.parent for p in source.rglob("*") if p.is_file() and p.name.lower() == PROGRAM.lower()),
+        (
+            p.parent
+            for p in source.rglob("*")
+            if p.is_file() and p.name.lower() == PROGRAM.lower()
+        ),
         key=lambda p: (len(p.relative_to(source).parts), str(p)),
     )
     if not hits:
@@ -121,7 +125,9 @@ def trimmed(relative: Path) -> bool:
         return True
     folder = relative.parent.as_posix().lower()
     if relative.suffix.lower() == ".qm" and folder in ("resources/qm", "translations"):
-        language = relative.stem.lower().split("_", 1)[1] if "_" in relative.stem else ""
+        language = (
+            relative.stem.lower().split("_", 1)[1] if "_" in relative.stem else ""
+        )
         return language not in KEEP_LANGUAGES
     return False
 
@@ -143,13 +149,17 @@ def plan(root: Path, trim: bool = True) -> list[Path]:
 def vc_runtime_files(folder: Path) -> list[Path]:
     """The runtime DLLs of a Microsoft.VC14x.CRT folder (an error when it has none)."""
     if not folder.is_dir():
-        raise BundleError(f"{folder} is not a folder: expected a Microsoft.VC14x.CRT folder")
+        raise BundleError(
+            f"{folder} is not a folder: expected a Microsoft.VC14x.CRT folder"
+        )
     found = sorted(
         p for p in folder.iterdir()
         if p.is_file() and any(fnmatch.fnmatch(p.name.lower(), pattern) for pattern in VC_RUNTIME)
     )  # fmt: skip
     if not any(p.name.lower() == "vcruntime140.dll" for p in found):
-        raise BundleError(f"{folder} holds no vcruntime140.dll: not a Microsoft.VC14x.CRT folder")
+        raise BundleError(
+            f"{folder} holds no vcruntime140.dll: not a Microsoft.VC14x.CRT folder"
+        )
     return found
 
 
@@ -169,7 +179,9 @@ def file_version(path: Path) -> str | None:
         return None
     info = ctypes.c_void_p()
     length = wintypes.UINT()
-    if not version.VerQueryValueW(buffer, "\\", ctypes.byref(info), ctypes.byref(length)):
+    if not version.VerQueryValueW(
+        buffer, "\\", ctypes.byref(info), ctypes.byref(length)
+    ):
         return None
     if length.value < 52:
         return None
@@ -180,7 +192,9 @@ def file_version(path: Path) -> str | None:
     return f"{ms >> 16}.{ms & 0xFFFF}.{ls >> 16}.{ls & 0xFFFF}"
 
 
-def qt_inventory(root: Path, files: list[Path]) -> tuple[str | None, str | None, list[str]]:
+def qt_inventory(
+    root: Path, files: list[Path]
+) -> tuple[str | None, str | None, list[str]]:
     """``(Qt major, Qt version, Qt modules)`` of the files to ship."""
     major = None
     modules: set[str] = set()
@@ -190,10 +204,16 @@ def qt_inventory(root: Path, files: list[Path]) -> tuple[str | None, str | None,
         if not name.endswith(".dll"):
             continue
         for candidate in ("qt5", "qt6"):
-            if len(relative.parts) == 1 and stem.startswith(candidate) and len(stem) > 3:
+            if (
+                len(relative.parts) == 1
+                and stem.startswith(candidate)
+                and len(stem) > 3
+            ):
                 major = major or candidate[-1]
                 module = stem[3:]
-                if module.endswith("d") and module[:-1] in QT_DLL_MODULES:  # debug builds
+                if (
+                    module.endswith("d") and module[:-1] in QT_DLL_MODULES
+                ):  # debug builds
                     module = module[:-1]
                 modules.add(QT_DLL_MODULES.get(module, "qtbase"))
         if len(relative.parts) > 1 and stem in QT_PLUGIN_MODULES:
@@ -240,12 +260,18 @@ def bundle(
             raise BundleError(f"licence file {path} does not exist")
     version = file_version(root / PROGRAM)
     if expect_version and version and version != expect_version:
-        raise BundleError(f"{root / PROGRAM} is version {version}, expected {expect_version}")
+        raise BundleError(
+            f"{root / PROGRAM} is version {version}, expected {expect_version}"
+        )
     major, qt_version, qt_modules = qt_inventory(root, files)
     if major is None:
-        print(f"warning: no Qt core DLL next to {PROGRAM}: is this a complete LibreCAD folder?")
+        print(
+            f"warning: no Qt core DLL next to {PROGRAM}: is this a complete LibreCAD folder?"
+        )
     if not any(f.as_posix().lower() == "platforms/qwindows.dll" for f in files):
-        print("warning: platforms/qwindows.dll is missing: LibreCAD will not start without it")
+        print(
+            "warning: platforms/qwindows.dll is missing: LibreCAD will not start without it"
+        )
     shipped_licenses = sorted(
         {f.as_posix() for f in files if is_license(f.name)}
         | {f"licenses/{p.name}" for p in licenses}
@@ -313,7 +339,9 @@ def bundle(
     if not (dest / PROGRAM).is_file():
         raise BundleError(f"{dest / PROGRAM} is missing after the copy")
     manifest["source"] = root.name
-    (dest / MANIFEST_NAME).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (dest / MANIFEST_NAME).write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+    )
     return manifest
 
 
@@ -325,7 +353,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--expect-version")
     parser.add_argument("--require-licenses", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--no-trim", action="store_true", help="copy the whole program folder")
+    parser.add_argument(
+        "--no-trim", action="store_true", help="copy the whole program folder"
+    )
     parser.add_argument("--vc-runtime", type=Path, help="a Microsoft.VC14x.CRT folder")
     args = parser.parse_args(argv)
     try:

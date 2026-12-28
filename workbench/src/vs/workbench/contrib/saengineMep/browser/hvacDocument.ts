@@ -315,7 +315,7 @@ export interface IConstructions {
 
 /**
  * The envelope's constructions until the backend lists them ({@link HVAC_CONSTRUCTIONS_COMMAND}):
- * the backend's keys and names (saengine.hvac.constructions, EnergyPlus data sets); the U-values
+ * the backend's keys and names (saengine.services.constructions, EnergyPlus data sets); the U-values
  * are the backend's (the editor shows none of its own).
  */
 export const STATIC_CONSTRUCTIONS: IConstructions = {
@@ -360,7 +360,7 @@ export function readConstructions(raw: unknown): IConstructions | undefined {
 /** The backend's tables: `{ cities, uses }`; each list may be missing. */
 export function readHvacTables(raw: unknown): { cities?: IHvacCity[]; uses?: IHvacUse[] } {
 	const source = record(raw);
-	// `db` / `wb` at 2 %, or a station's `cooling: { '2': [DB, MWB] }` (saengine.hvac.tables Station).
+	// `db` / `wb` at 2 %, or a station's `cooling: { '2': [DB, MWB] }` (saengine.services.hvac_tables Station).
 	const design = (o: Record<string, unknown>, i: number) => {
 		const pair = record(o.cooling)['2'];
 		return Array.isArray(pair) ? optionalNumber(pair[i]) : undefined;

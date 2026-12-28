@@ -3789,7 +3789,7 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 			return;
 		}
 		// The storey uses and populations of the coordination view count too: the backend gives
-		// the plumbing their occupancy and population (saengine.mep.uses; R2-4: a population
+		// the plumbing their occupancy and population (saengine.services.uses; R2-4: a population
 		// typed there was refused here).
 		const fromUses = !!plumbingOf(document) && storyUsesOf(document).some(entry => isOccupied(entry.use));
 		if (!plumbingOf(document)?.stories.length && !fromUses) {

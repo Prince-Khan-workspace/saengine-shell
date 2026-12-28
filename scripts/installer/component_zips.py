@@ -40,7 +40,10 @@ COMPONENTS: dict[str, tuple[str, ...]] = {
         f"{EXTENSIONS}/merge-conflict",
         f"{EXTENSIONS}/github-authentication",
     ),
-    "collaboration": (f"{EXTENSIONS}/tunnel-forwarding", f"{EXTENSIONS}/microsoft-authentication"),
+    "collaboration": (
+        f"{EXTENSIONS}/tunnel-forwarding",
+        f"{EXTENSIONS}/microsoft-authentication",
+    ),
 }
 MANIFEST_SCHEMA = "saengine.components/1"
 _FIXED_TIME = (1980, 1, 1, 0, 0, 0)
@@ -54,7 +57,9 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def build_zip(app: Path, name: str, folders: tuple[str, ...], dest: Path) -> dict | None:
+def build_zip(
+    app: Path, name: str, folders: tuple[str, ...], dest: Path
+) -> dict | None:
     """The zip of one component (reproducible: sorted entries, fixed times); None when the app
     folder has none of its folders (a component left out of the build)."""
     files = sorted(
@@ -99,7 +104,8 @@ def main(argv: list[str] | None = None) -> int:
     manifest = args.out / f"SAEngine-{args.version}-components.json"
     manifest.write_text(
         json.dumps(
-            {"schema": MANIFEST_SCHEMA, "version": args.version, "components": entries}, indent=2
+            {"schema": MANIFEST_SCHEMA, "version": args.version, "components": entries},
+            indent=2,
         )
         + "\n",
         encoding="utf-8",

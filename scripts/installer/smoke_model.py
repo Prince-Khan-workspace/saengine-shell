@@ -97,7 +97,9 @@ def check_isolation(scratch: Path) -> None:
             else folder / "numpy"
         )
         package.mkdir(parents=True, exist_ok=True)
-        (package / "__init__.py").write_text(SHADOW.format(where=where), encoding="utf-8")
+        (package / "__init__.py").write_text(
+            SHADOW.format(where=where), encoding="utf-8"
+        )
     env["PYTHONPATH"] = str(scratch / "pythonpath")
     env["PYTHONHOME"] = str(scratch / "no-such-home")
     env["APPDATA"] = str(scratch / "user")
@@ -139,7 +141,9 @@ class RpcClient:
             {"jsonrpc": "2.0", "id": self.next_id, "method": method, "params": params}
         ).encode("utf-8")
         self.next_id += 1
-        self.process.stdin.write(f"Content-Length: {len(body)}\r\n\r\n".encode("ascii") + body)
+        self.process.stdin.write(
+            f"Content-Length: {len(body)}\r\n\r\n".encode("ascii") + body
+        )
         self.process.stdin.flush()
         length = 0
         while True:
@@ -226,7 +230,9 @@ def one_bay():
                     "start": {"x": a[0], "y": a[1]},
                     "end": {"x": b[0], "y": b[1]},
                 }
-                for i, (a, b) in enumerate(zip(corners, corners[1:] + corners[:1], strict=True))
+                for i, (a, b) in enumerate(
+                    zip(corners, corners[1:] + corners[:1], strict=True)
+                )
             ],
             "slabs": [
                 {
@@ -240,7 +246,11 @@ def one_bay():
     )
     settings = default_project_settings("Bay")
     derivation = derive_fem(
-        generate(plan, "s"), objects, default_material_library(), settings, {"bim": "smoke"}
+        generate(plan, "s"),
+        objects,
+        default_material_library(),
+        settings,
+        {"bim": "smoke"},
     )
     return derivation, settings
 
@@ -261,7 +271,9 @@ def gravity(project: dict, name: str) -> float:
         a, b = (coords[n] for n in element["nodes"])
         a, b = a + offsets[:3], b + offsets[3:]
         x = (b - a) / np.linalg.norm(b - a)
-        vecxz = np.array([1.0, 0, 0]) if abs(x[2]) > abs(x[0]) else np.array([0, 0, 1.0])
+        vecxz = (
+            np.array([1.0, 0, 0]) if abs(x[2]) > abs(x[0]) else np.array([0, 0, 1.0])
+        )
         y = np.cross(vecxz, x)
         y /= np.linalg.norm(y)
         w = load["wx"] * x + load["wy"] * y + load["wz"] * np.cross(x, y)
@@ -270,7 +282,7 @@ def gravity(project: dict, name: str) -> float:
 
 
 def run_analysis(work: Path) -> None:
-    from saengine.fem.combinations import combination_results
+    from saengine.structural.combinations import combination_results
 
     derivation, settings = one_bay()
     project = derivation.project
@@ -284,11 +296,17 @@ def run_analysis(work: Path) -> None:
     try:
         start = time.perf_counter()
         info = rpc.request("saengine/info", {})
-        print(f"saengine.rpc saengine/info: {info} ({time.perf_counter() - start:.2f} s)")
+        print(
+            f"saengine.rpc saengine/info: {info} ({time.perf_counter() - start:.2f} s)"
+        )
         validation = rpc.request("project/validate", {"path": str(model)})
         if not validation["ok"]:
-            raise SystemExit(f"project/validate rejected the model: {validation['errors']}")
-        print(f"saengine.rpc project/validate: ok, {len(validation['summary']['analyses'])} cases")
+            raise SystemExit(
+                f"project/validate rejected the model: {validation['errors']}"
+            )
+        print(
+            f"saengine.rpc project/validate: ok, {len(validation['summary']['analyses'])} cases"
+        )
     finally:
         rpc.close()
 
@@ -336,9 +354,13 @@ def run_analysis(work: Path) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--work", type=Path, help="empty folder for the test project")
-    parser.add_argument("--imports-only", action="store_true", help="skip the analysis run")
     parser.add_argument(
-        "--scratch", type=Path, help="folder for the isolation check (default: a temp folder)"
+        "--imports-only", action="store_true", help="skip the analysis run"
+    )
+    parser.add_argument(
+        "--scratch",
+        type=Path,
+        help="folder for the isolation check (default: a temp folder)",
     )
     args = parser.parse_args()
     check_imports()

@@ -98,7 +98,9 @@ def release_version(
     from ``package_version`` (workbench/package.json, which the release commit sets)."""
     if explicit:
         if not re.fullmatch(r"[0-9A-Za-z.\-]+", explicit):
-            raise ReleaseError(f"version '{explicit}' may only hold letters, digits, . and -")
+            raise ReleaseError(
+                f"version '{explicit}' may only hold letters, digits, . and -"
+            )
         return explicit
     match = RELEASE_TITLE.match(head_title)
     core = match["v"] if match else None
@@ -113,13 +115,17 @@ def release_version(
     return f"{core}-alpha.{release_number(tag)}"
 
 
-def test_build_version(explicit: str | None, package_version: str, run_number: str) -> str:
+def test_build_version(
+    explicit: str | None, package_version: str, run_number: str
+) -> str:
     """The version of a build without a release tag (a CI test build)."""
     if explicit:
         return release_version("", explicit, "")
     core = re.match(r"^[0-9]+\.[0-9]+\.[0-9]+", package_version)
     if not core:
-        raise ReleaseError(f"workbench/package.json has no x.y.z version ('{package_version}')")
+        raise ReleaseError(
+            f"workbench/package.json has no x.y.z version ('{package_version}')"
+        )
     if not run_number.isdigit():
         raise ReleaseError(f"run number '{run_number}' is not a number")
     return f"{core[0]}-ci.{run_number}"
@@ -184,7 +190,9 @@ def collect_assets(
         if not verification_pdf.is_file():
             raise ReleaseError(f"{verification_pdf} is missing")
         assets.append(
-            Path(shutil.copy2(verification_pdf, out / "SAEngine.Verification.Manual.pdf"))
+            Path(
+                shutil.copy2(verification_pdf, out / "SAEngine.Verification.Manual.pdf")
+            )
         )
     # A test build has no tag, and so no docs/release/<tag>/ folder.
     extras = repo / "docs" / "release" / tag if tag else None
@@ -201,7 +209,8 @@ def collect_assets(
     if sha != sha256_of(setup):
         raise ReleaseError(f"{checksum.name} does not match {setup.name}")
     files = "\n".join(
-        f"- `{a.name}`" + (f": {DESCRIPTIONS[a.name]}" if a.name in DESCRIPTIONS else "")
+        f"- `{a.name}`"
+        + (f": {DESCRIPTIONS[a.name]}" if a.name in DESCRIPTIONS else "")
         for a in assets
         if not a.name.endswith(".sha256")
     )
@@ -227,16 +236,25 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.command == "version" and not args.tag:
-            package = json.loads((REPO / "workbench" / "package.json").read_text(encoding="utf-8"))
+            package = json.loads(
+                (REPO / "workbench" / "package.json").read_text(encoding="utf-8")
+            )
             value = test_build_version(
-                args.version, package["version"], os.environ.get("GITHUB_RUN_NUMBER", "0")
+                args.version,
+                package["version"],
+                os.environ.get("GITHUB_RUN_NUMBER", "0"),
             )
             write_outputs({"tag": "", "version": value, "title": f"Test build {value}"})
         elif args.command == "version":
             number = release_number(args.tag)
-            package = json.loads((REPO / "workbench" / "package.json").read_text(encoding="utf-8"))
+            package = json.loads(
+                (REPO / "workbench" / "package.json").read_text(encoding="utf-8")
+            )
             value = release_version(
-                args.tag, args.version, git("log", "-1", "--format=%s"), package["version"]
+                args.tag,
+                args.version,
+                git("log", "-1", "--format=%s"),
+                package["version"],
             )
             title_file = REPO / "docs" / "release" / args.tag / "title.txt"
             title = (
@@ -246,7 +264,9 @@ def main(argv: list[str] | None = None) -> int:
             )
             write_outputs({"tag": args.tag, "version": value, "title": title})
         else:
-            files, notes = collect_assets(args.tag, args.version, args.out, args.verification_pdf)
+            files, notes = collect_assets(
+                args.tag, args.version, args.out, args.verification_pdf
+            )
             for path in files:
                 print(f"asset {path.name} ({path.stat().st_size / 1e6:.1f} MB)")
             print(f"notes {notes}")

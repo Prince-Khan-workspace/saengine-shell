@@ -854,7 +854,7 @@ export interface IPlumbingReport {
 	readonly rooms?: IPlumbingRooms;
 }
 
-/** A storey's fixtures and where they come from (`saengine.mep.rooms.with_rooms`). */
+/** A storey's fixtures and where they come from (`saengine.services.rooms.with_rooms`). */
 export interface IFixtureSource {
 	readonly story: string;
 	/** 'rooms', 'typed' or 'none'. */
