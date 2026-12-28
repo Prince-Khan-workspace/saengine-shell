@@ -8,6 +8,7 @@ import { MarkdownString } from '../../../../base/common/htmlContent.js';
 import { Disposable, DisposableStore, toDisposable } from '../../../../base/common/lifecycle.js';
 import { Schemas } from '../../../../base/common/network.js';
 import { basename, joinPath, relativePath } from '../../../../base/common/resources.js';
+import { hasKey } from '../../../../base/common/types.js';
 import { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
 import { FileOperationError, FileOperationResult, IWriteFileOptions } from '../../../../platform/files/common/files.js';
@@ -90,7 +91,7 @@ class ProjectStoreContribution extends Disposable implements IWorkbenchContribut
 			return undefined;
 		}
 		const result = await this.storeService.save(this.python(), root.fsPath, path, content, base, options?.unlock);
-		if (!('error' in result)) {
+		if (!hasKey(result, { error: true })) {
 			return { mtime: result.file.mtime, size: result.file.size };
 		}
 		const { code, message } = result.error;

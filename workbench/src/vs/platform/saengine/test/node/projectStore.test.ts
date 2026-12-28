@@ -11,6 +11,7 @@ import { VSBuffer } from '../../../../base/common/buffer.js';
 import { DisposableStore, toDisposable } from '../../../../base/common/lifecycle.js';
 import { Schemas } from '../../../../base/common/network.js';
 import { join } from '../../../../base/common/path.js';
+import { hasKey } from '../../../../base/common/types.js';
 import { URI } from '../../../../base/common/uri.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
 import { etag, FileOperationError, FileOperationResult } from '../../../files/common/files.js';
@@ -108,14 +109,14 @@ suite('SAEngine project store', () => {
 
 		writeFileSync(join(root, 'project-store.saengine-tmp'), JSON.stringify({ host: 'SITE-PC', port: 1, token: 'x' }));
 		const other = await connection().save(SETTINGS, VSBuffer.fromString('{}'), 'any');
-		assert.ok('error' in other && other.error.code === 'in-use' && other.error.message.includes('SITE-PC'));
+		assert.ok(hasKey(other, { error: true }) && other.error.code === 'in-use' && other.error.message.includes('SITE-PC'));
 
 		rmSync(join(root, 'project-store.saengine-tmp'));
 		let starts = 0;
 		const none = connection(async () => { starts++; throw new Error('no Python'); });
 		for (let i = 0; i < 2; i++) {
 			const result = await none.save(SETTINGS, VSBuffer.fromString('{}'), 'any');
-			assert.ok('error' in result && result.error.code === 'unavailable');
+			assert.ok(hasKey(result, { error: true }) && result.error.code === 'unavailable');
 		}
 		assert.strictEqual(starts, 1);
 		// Started by another program since: used at once.
@@ -154,7 +155,7 @@ suite('SAEngine project store', () => {
 		open.add(files.registerProvider(Schemas.file, open.add(new DiskFileSystemProvider(new NullLogService()))));
 		const part = URI.file(join(root, 'Tower.saengine'));
 		const seen: StoreBase[] = [];
-		let refuse: Error | undefined;
+		let refuse: Error | undefined = undefined;
 		projectFileWriter.current = {
 			handles: resource => resource.path.endsWith('.saengine'),
 			write: async (resource, content, base) => {
