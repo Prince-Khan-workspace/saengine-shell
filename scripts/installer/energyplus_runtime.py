@@ -75,9 +75,7 @@ def check_runtime(dest: Path) -> str:
     )
     line = done.stdout.strip()
     if done.returncode != 0 or VERSION not in line:
-        raise SystemExit(
-            f"{exe} --version failed (exit {done.returncode}): {line or done.stderr}"
-        )
+        raise SystemExit(f"{exe} --version failed (exit {done.returncode}): {line or done.stderr}")
     try:
         from saengine.hvac import energyplus as EP
         from saengine.verification.cases.hvac_loads import steady_box_model
@@ -96,15 +94,9 @@ def check_runtime(dest: Path) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument(
-        "--source", type=Path, help="the extracted EnergyPlus distribution"
-    )
-    parser.add_argument(
-        "--dest", type=Path, required=True, help="resources\\energyplus"
-    )
-    parser.add_argument(
-        "--check", action="store_true", help="check the copy (no --source: only)"
-    )
+    parser.add_argument("--source", type=Path, help="the extracted EnergyPlus distribution")
+    parser.add_argument("--dest", type=Path, required=True, help="resources\\energyplus")
+    parser.add_argument("--check", action="store_true", help="check the copy (no --source: only)")
     args = parser.parse_args()
     if args.source is not None:
         files = copy_runtime(args.source, args.dest)

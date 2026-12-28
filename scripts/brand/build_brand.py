@@ -125,18 +125,12 @@ def frame_d() -> str:
     ]  # fmt: skip
     upper = [(195, 420), (284, 376), (284, 459)]
     lower = [(194, 463), (253, 490), (194, 505)]
-    return " ".join(
-        "M" + pts(*p).replace(" ", " L") + " Z" for p in (outer, upper, lower)
-    )
+    return " ".join("M" + pts(*p).replace(" ", " L") + " Z" for p in (outer, upper, lower))
 
 
 def patch_d() -> str:
     """The glimpse of a grey column behind the brace, in the lower opening."""
-    return (
-        "M"
-        + pts((232, 480.4), (242, 485), (242, 493), (232, 495.3)).replace(" ", " L")
-        + " Z"
-    )
+    return "M" + pts((232, 480.4), (242, 485), (242, 493), (232, 495.3)).replace(" ", " L") + " Z"
 
 
 def arc_d() -> str:
@@ -201,9 +195,7 @@ def facade_cuts(detail: bool, scale: float = 1.0) -> Cuts:
     ]
     # the wedge between the top panel and the second panel of the left column
     w = (scale - 1) * 3
-    cuts.polys.append(
-        [(x_out0, 391 - w), (X_V1, 419 - w), (X_V1, 431 + w), (x_out0, 445 + w)]
-    )
+    cuts.polys.append([(x_out0, 391 - w), (X_V1, 419 - w), (X_V1, 431 + w), (x_out0, 445 + w)])
     if not detail:
         return cuts
     G = (X_V2, facade_bottom(X_V2) - 1)
@@ -228,19 +220,14 @@ def facade_cuts(detail: bool, scale: float = 1.0) -> Cuts:
     return cuts
 
 
-def facade_shades() -> tuple[
-    list[list[tuple[float, float]]], list[tuple[tuple, tuple]]
-]:
+def facade_shades() -> tuple[list[list[tuple[float, float]]], list[tuple[tuple, tuple]]]:
     """The panels' darker lower triangles and their light diagonal facet lines."""
     l2_0 = _line_at(B, (F[1] - B[1]) / (F[0] - B[0]), FACADE_X0)
     l3_0 = _line_at(C, (F[1] - B[1]) / (F[0] - B[0]), FACADE_X0)
     v1_top = (X_V1, facade_top(X_V1))
     right_l1 = _line_at(E, (E[1] - A[1]) / (E[0] - A[0]), FACADE_X1)
     right_l2 = _line_at(F, (F[1] - B[1]) / (F[0] - B[0]), FACADE_X1)
-    bot0, bot1 = (
-        (FACADE_X0, facade_bottom(FACADE_X0) + 2),
-        (X_V1, facade_bottom(X_V1) + 2),
-    )
+    bot0, bot1 = (FACADE_X0, facade_bottom(FACADE_X0) + 2), (X_V1, facade_bottom(X_V1) + 2)
     cells = [  # (bottom-left, top-right, bottom-right)
         ((FACADE_X0 - 2, 391), v1_top, (X_V1, 419)),
         (l2_0, (X_V1, 431), B),
@@ -367,10 +354,7 @@ def mark_nodes(pal: Palette, uid: str, detail: bool = True) -> list[Node]:
         )  # fmt: skip
     for poly in cuts.polys:
         mask.children.append(
-            Node(
-                "path",
-                {"d": "M" + pts(*poly).replace(" ", " L") + " Z", "fill": "#000000"},
-            )
+            Node("path", {"d": "M" + pts(*poly).replace(" ", " L") + " Z", "fill": "#000000"})
         )
     for cx, cy, r in cuts.nodes:
         mask.children.append(
@@ -392,11 +376,7 @@ def mark_nodes(pal: Palette, uid: str, detail: bool = True) -> list[Node]:
     else:
         _paint(facade.attrs, "fill", pal.facade)
     out.append(defs)
-    out.append(
-        Node(
-            "path", _paint({"d": frame_d(), "fill-rule": "evenodd"}, "fill", pal.frame)
-        )
-    )
+    out.append(Node("path", _paint({"d": frame_d(), "fill-rule": "evenodd"}, "fill", pal.frame)))
     if pal.patch and detail:
         out.append(Node("path", _paint({"d": patch_d()}, "fill", pal.patch)))
     out.append(Node("path", _paint({"d": arc_d()}, "fill", pal.frame)))
@@ -419,15 +399,9 @@ def mark_nodes(pal: Palette, uid: str, detail: bool = True) -> list[Node]:
 
 def word_nodes(pal: Palette) -> list[Node]:
     return [
+        Node("path", _paint({"d": " ".join(WORD_SA), "fill-rule": "evenodd"}, "fill", pal.word)),
         Node(
-            "path",
-            _paint({"d": " ".join(WORD_SA), "fill-rule": "evenodd"}, "fill", pal.word),
-        ),
-        Node(
-            "path",
-            _paint(
-                {"d": " ".join(WORD_ENGINE), "fill-rule": "evenodd"}, "fill", pal.word
-            ),
+            "path", _paint({"d": " ".join(WORD_ENGINE), "fill-rule": "evenodd"}, "fill", pal.word)
         ),
     ]
 
@@ -435,20 +409,13 @@ def word_nodes(pal: Palette) -> list[Node]:
 def divider_node(pal: Palette) -> Node:
     x, y, w, h = DIVIDER
     return Node(
-        "rect",
-        _paint(
-            {"x": f(x), "y": f(y), "width": f(w), "height": f(h)}, "fill", pal.divider
-        ),
+        "rect", _paint({"x": f(x), "y": f(y), "width": f(w), "height": f(h)}, "fill", pal.divider)
     )
 
 
-def svg(
-    box, width, height, children: list[Node], title: str, scale=1.0, dx=0.0, dy=0.0
-) -> Node:
+def svg(box, width, height, children: list[Node], title: str, scale=1.0, dx=0.0, dy=0.0) -> Node:
     """An SVG root of width x height whose content (artwork coords) is placed by scale/dx/dy."""
-    group = Node(
-        "g", {"transform": f"translate({f(dx)} {f(dy)}) scale({f(scale)})"}, children
-    )
+    group = Node("g", {"transform": f"translate({f(dx)} {f(dy)}) scale({f(scale)})"}, children)
     if scale == 1.0 and dx == 0 and dy == 0:
         group = Node("g", {}, children)
     return Node(
@@ -500,9 +467,7 @@ def lockup(pal: Palette, uid: str) -> Node:
 
 def mark_square(pal: Palette, uid: str, size=512, pad=16, detail=True) -> Node:
     s, dx, dy = fit(MARK_BOX, size, size, pad)
-    return svg(
-        MARK_BOX, size, size, mark_nodes(pal, uid, detail), "SAEngine", s, dx, dy
-    )
+    return svg(MARK_BOX, size, size, mark_nodes(pal, uid, detail), "SAEngine", s, dx, dy)
 
 
 def wordmark(pal: Palette) -> Node:
@@ -531,9 +496,7 @@ def app_icon(uid: str, size=512, detail=True, inset=0.0) -> Node:
 
 def letterpress(fill: str | None, opacity: str | None) -> Node:
     """The empty editor's letterpress: the mark as one silhouette (the editor tints it)."""
-    pal = Palette(
-        fill or "#000000", fill or "#000000", None, "#000", "#000", facets=False
-    )
+    pal = Palette(fill or "#000000", fill or "#000000", None, "#000", "#000", facets=False)
     s, dx, dy = fit(MARK_BOX, 260, 260, 8)
     root = svg(MARK_BOX, 260, 260, mark_nodes(pal, "lp"), "SAEngine", s, dx, dy)
     if opacity:
@@ -568,9 +531,7 @@ def _arc_points(p0, rx, ry, phi, large, sweep, p1, steps_per_rad=24):
         return a
 
     t1 = ang((1, 0), ((x1p - cxp) / rx, (y1p - cyp) / ry))
-    dt = ang(
-        ((x1p - cxp) / rx, (y1p - cyp) / ry), ((-x1p - cxp) / rx, (-y1p - cyp) / ry)
-    )
+    dt = ang(((x1p - cxp) / rx, (y1p - cyp) / ry), ((-x1p - cxp) / rx, (-y1p - cyp) / ry))
     if not sweep and dt > 0:
         dt -= 2 * math.pi
     elif sweep and dt < 0:
@@ -641,9 +602,7 @@ def flatten(d: str) -> list[list[tuple[float, float]]]:
         elif cmd == "A":
             rx, ry, rot, large, sweep = num(), num(), num(), num(), num()
             p1 = (num(), num())
-            poly += _arc_points(
-                cur, rx, ry, math.radians(rot), int(large), int(sweep), p1
-            )
+            poly += _arc_points(cur, rx, ry, math.radians(rot), int(large), int(sweep), p1)
             cur = p1
         elif cmd in "Zz":
             if poly:
@@ -712,10 +671,7 @@ class Raster:
             yy, xx = np.mgrid[0 : self.h, 0 : self.w].astype(float)
             vx, vy = x2 - x1, y2 - y1
             t = np.clip(((xx - x1) * vx + (yy - y1) * vy) / (vx * vx + vy * vy), 0, 1)
-            rgb = (
-                c0[None, None, :] * (1 - t[..., None])
-                + c1[None, None, :] * t[..., None]
-            )
+            rgb = c0[None, None, :] * (1 - t[..., None]) + c1[None, None, :] * t[..., None]
             layer = Image.fromarray(rgb.round().astype(np.uint8), "RGB").convert("RGBA")
         else:
             layer = Image.new("RGBA", (self.w, self.h), (*_rgb(fill), 255))
@@ -760,9 +716,7 @@ class Raster:
             if "stroke" in a:
                 sw = max(1, round(float(a["stroke-width"]) * m[0] * self.ss))
                 cov = Image.new("L", (self.w, self.h), 0)
-                ImageDraw.Draw(cov).rounded_rectangle(
-                    (x0, y0, x1, y1), r, outline=255, width=sw
-                )
+                ImageDraw.Draw(cov).rounded_rectangle((x0, y0, x1, y1), r, outline=255, width=sw)
                 self.paint(cov, a["stroke"], m, 1.0, mask)
 
     def mask_image(self, mask: Node, m) -> Image.Image:
@@ -782,9 +736,7 @@ class Raster:
         return small.convert("RGBA")
 
 
-def rasterise(
-    root: Node, width: int, height: int | None = None, ss: int = 4
-) -> Image.Image:
+def rasterise(root: Node, width: int, height: int | None = None, ss: int = 4) -> Image.Image:
     vb = [float(v) for v in root.attrs["viewBox"].split()]
     height = height or round(width * vb[3] / vb[2])
     r = Raster(width, height, ss)
@@ -803,9 +755,7 @@ def icon_image(size: int) -> Image.Image:
 
 def write_rasters() -> None:
     res = WB / "resources"
-    big = {
-        s: icon_image(s) for s in (16, 20, 24, 32, 40, 48, 64, 96, 128, 256, 512, 1024)
-    }
+    big = {s: icon_image(s) for s in (16, 20, 24, 32, 40, 48, 64, 96, 128, 256, 512, 1024)}
     # Windows: the exe / setup / .civil icon
     big[256].save(
         res / "win32" / "code.ico",
@@ -817,9 +767,7 @@ def write_rasters() -> None:
     for size in (70, 150):
         tile = Image.new("RGBA", (size, size), (255, 255, 255, 255))
         tile.alpha_composite(
-            rasterise(
-                mark_square(COLOUR, "tl", 512, 64, detail=size > 70), size, size, ss=8
-            )
+            rasterise(mark_square(COLOUR, "tl", 512, 64, detail=size > 70), size, size, ss=8)
         )
         tile.save(res / "win32" / f"code_{size}x{size}.png")
     # Linux
@@ -842,9 +790,7 @@ def write_rasters() -> None:
         if "big" in name.name:
             img = installer_big(w, h)
         else:
-            img = rasterise(
-                mark_square(COLOUR, "is", 512, 40, detail=w > 64), w, h, ss=8
-            )
+            img = rasterise(mark_square(COLOUR, "is", 512, 40, detail=w > 64), w, h, ss=8)
         flat = Image.new("RGB", (w, h), WHITE)
         flat.paste(img, (0, 0), img)
         flat.save(name)
@@ -854,9 +800,7 @@ def write_rasters() -> None:
         icon_image(128).save(WB / "extensions" / ext / "media" / "icon.png")
     # The report footer mark (Word needs a raster; the PDF uses the SVG)
     rep = ROOT / "python" / "src" / "saengine" / "report" / "templates"
-    rasterise(mark_square(COLOUR, "rp", 512, 0), 128, 128).save(
-        rep / "saengine-mark.png"
-    )
+    rasterise(mark_square(COLOUR, "rp", 512, 0), 128, 128).save(rep / "saengine-mark.png")
 
 
 def installer_big(w: int, h: int) -> Image.Image:
@@ -908,10 +852,7 @@ def write_svgs() -> None:
     write_svg(BRAND / "saengine-mark.svg", mark_square(COLOUR, "sa"))
     write_svg(BRAND / "saengine-mark-dark.svg", mark_square(DARK, "sa"))
     write_svg(BRAND / "saengine-mark-white.svg", mark_square(MONO_WHITE, "sa"))
-    write_svg(
-        BRAND / "saengine-mark-small.svg",
-        mark_square(COLOUR, "sa", 32, 1, detail=False),
-    )
+    write_svg(BRAND / "saengine-mark-small.svg", mark_square(COLOUR, "sa", 32, 1, detail=False))
     write_svg(BRAND / "saengine-wordmark.svg", wordmark(COLOUR))
     write_svg(BRAND / "saengine-wordmark-white.svg", wordmark(MONO_WHITE))
     write_svg(BRAND / "saengine-app-icon.svg", app_icon("sa"))
@@ -936,13 +877,9 @@ def write_ts() -> None:
         return [n.tag, attrs, [tree(c) for c in n.children]]
 
     x0, y0, x1, y1 = MARK_BOX
-    mark = Node(
-        "g", {"transform": f"translate({f(-x0)} {f(-y0)})"}, mark_nodes(THEMED, "{id}")
-    )
+    mark = Node("g", {"transform": f"translate({f(-x0)} {f(-y0)})"}, mark_nodes(THEMED, "{id}"))
     wx0, wy0, wx1, wy1 = WORD_BOX
-    word = Node(
-        "g", {"transform": f"translate({f(-wx0)} {f(-wy0)})"}, word_nodes(THEMED)
-    )
+    word = Node("g", {"transform": f"translate({f(-wx0)} {f(-wy0)})"}, word_nodes(THEMED))
     out = WB / "src/vs/workbench/contrib/saengineProject/browser/saengineBrandArt.ts"
     body = (
         "/*---------------------------------------------------------------------------------------------\n"
@@ -962,10 +899,7 @@ def write_ts() -> None:
     out.write_text(body.replace('"', "'"), encoding="utf-8", newline="\n")
 
 
-UI_FONT = (
-    WB
-    / "src/vs/workbench/contrib/saengineProject/browser/media/fonts/Saira-Variable.ttf"
-)
+UI_FONT = WB / "src/vs/workbench/contrib/saengineProject/browser/media/fonts/Saira-Variable.ttf"
 REPORT_FONTS = ROOT / "python" / "src" / "saengine" / "report" / "templates" / "fonts"
 # Static instances of the variable Saira for Typst and Word, which do not pick variable axes:
 # (file, family, style, weight, width)
@@ -991,13 +925,7 @@ def write_static_fonts() -> None:
         rbibi = family if regular else f"{family} {style}"
         full = f"{family} {style}"
         ps = f"{family.replace(' ', '')}-{style}"
-        for nid, value in (
-            (1, rbibi),
-            (2, "Regular"),
-            (3, f"{ps};1.101"),
-            (4, full),
-            (6, ps),
-        ):
+        for nid, value in ((1, rbibi), (2, "Regular"), (3, f"{ps};1.101"), (4, full), (6, ps)):
             names.setName(value, nid, 3, 1, 0x409)
             names.removeNames(nameID=nid, platformID=1)
         if not regular:

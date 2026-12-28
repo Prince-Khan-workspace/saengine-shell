@@ -190,9 +190,7 @@ def declared_license(dist: metadata.Distribution) -> str:
     text = (meta.get("License") or "").strip()
     # Some packages put the whole licence text in the License field (keep its first line only),
     # others the name of their licence file (no information: fall through to the classifiers).
-    names_a_file = (
-        text.lower().startswith(("license", "licence", "copying")) and "." in text
-    )
+    names_a_file = text.lower().startswith(("license", "licence", "copying")) and "." in text
     if text and "\n" not in text and len(text) <= 80 and not names_a_file:
         return text
     classifiers = [
@@ -233,13 +231,7 @@ def homepage(dist: metadata.Distribution) -> str:
         return meta["Home-page"]
     for url in meta.get_all("Project-URL") or []:
         label, _, value = url.partition(",")
-        if label.strip().lower() in {
-            "homepage",
-            "home",
-            "source",
-            "repository",
-            "source code",
-        }:
+        if label.strip().lower() in {"homepage", "home", "source", "repository", "source code"}:
             return value.strip()
     return ""
 
@@ -328,8 +320,7 @@ def librecad_section(folder: Path, bundle: dict, sources_name: str) -> list[str]
             rule=RULE,
             qt=qt or f"{bundle.get('qt_major') or ''} (version not recorded)".strip(),
             qt_source=qt_source,
-            modules=", ".join(bundle.get("qt_modules") or [])
-            or "see resources/librecad",
+            modules=", ".join(bundle.get("qt_modules") or []) or "see resources/librecad",
             sources_name=sources_name,
             licenses=", ".join(bundle.get("licenses") or []) or "none bundled",
             trim=(
@@ -349,9 +340,7 @@ def librecad_section(folder: Path, bundle: dict, sources_name: str) -> list[str]
         path = folder / name
         if path.is_file():
             out.append(f"[resources/librecad/{name}]\n")
-            out.append(
-                path.read_text(encoding="utf-8", errors="replace").rstrip() + "\n\n"
-            )
+            out.append(path.read_text(encoding="utf-8", errors="replace").rstrip() + "\n\n")
     out.append(f"{RULE}\n\n")
     return out
 
@@ -369,9 +358,7 @@ def libredwg_section(folder: Path, bundle: dict, sources_name: str) -> list[str]
         path = folder / name
         if path.is_file():
             out.append(f"[resources/libredwg/{name}]\n")
-            out.append(
-                path.read_text(encoding="utf-8", errors="replace").rstrip() + "\n\n"
-            )
+            out.append(path.read_text(encoding="utf-8", errors="replace").rstrip() + "\n\n")
     out.append(f"{RULE}\n\n")
     return out
 
@@ -384,18 +371,13 @@ def freecad_section() -> list[str]:
     if spec is None or not spec.submodule_search_locations:
         return []
     data = Path(next(iter(spec.submodule_search_locations))) / "importers" / "data"
-    table, licence = (
-        data / "freecad-profiles.csv",
-        data / "freecad-profiles.LICENSE.txt",
-    )
+    table, licence = data / "freecad-profiles.csv", data / "freecad-profiles.LICENSE.txt"
     if not table.is_file():
         return []
     out = [FREECAD.format(rule=RULE, commit=FREECAD_COMMIT)]
     if licence.is_file():
         out.append(f"[{licence.name}]\n")
-        out.append(
-            licence.read_text(encoding="utf-8", errors="replace").rstrip() + "\n"
-        )
+        out.append(licence.read_text(encoding="utf-8", errors="replace").rstrip() + "\n")
     out.append(f"\n{RULE}\n\n")
     return out
 
@@ -407,10 +389,7 @@ def fonts_section() -> list[str]:
     spec = importlib.util.find_spec("saengine")
     if spec is None or not spec.submodule_search_locations:
         return []
-    licence = (
-        Path(next(iter(spec.submodule_search_locations)))
-        / "report/templates/fonts/OFL.txt"
-    )
+    licence = Path(next(iter(spec.submodule_search_locations))) / "report/templates/fonts/OFL.txt"
     if not licence.is_file():
         return []
     out = [SAIRA.format(rule=RULE), f"[{licence.name}]\n"]
@@ -469,9 +448,7 @@ def npm_license(meta: dict) -> str:
     if isinstance(value, dict):
         value = value.get("type", "")
     if isinstance(value, list):
-        value = " OR ".join(
-            v.get("type", "") if isinstance(v, dict) else str(v) for v in value
-        )
+        value = " OR ".join(v.get("type", "") if isinstance(v, dict) else str(v) for v in value)
     return str(value) or "see the licence text below"
 
 
@@ -504,9 +481,7 @@ def js_section(package_dirs: list[Path]) -> tuple[list[str], int]:
             entries.setdefault(key, (meta, root, set()))[2].add(owner)
     if not entries:
         return [], 0
-    out = [
-        "\nBundled JavaScript, WebAssembly and fonts (resources/app/node_modules.asar)\n\n"
-    ]
+    out = ["\nBundled JavaScript, WebAssembly and fonts (resources/app/node_modules.asar)\n\n"]
     width = max(len(name) for name, _ in entries) + 2
     for (name, version), (meta, _, owners) in sorted(entries.items()):
         out.append(
@@ -520,14 +495,10 @@ def js_section(package_dirs: list[Path]) -> tuple[list[str], int]:
         out.append("-" * 100 + "\n")
         files = npm_license_files(root)
         if not files:
-            out.append(
-                "(The package ships no licence file; see its declared licence above.)\n"
-            )
+            out.append("(The package ships no licence file; see its declared licence above.)\n")
         for path in files:
             out.append(f"[{path.name}]\n")
-            out.append(
-                path.read_text(encoding="utf-8", errors="replace").rstrip() + "\n\n"
-            )
+            out.append(path.read_text(encoding="utf-8", errors="replace").rstrip() + "\n\n")
         out.append(RULE + "\n")
     # Code that the bundled packages had already inlined from others (for example mlightcad's
     # copy of feross/buffer): esbuild collects its licence comments into *.LEGAL.txt.
@@ -537,9 +508,7 @@ def js_section(package_dirs: list[Path]) -> tuple[list[str], int]:
                 f"\nLicence comments collected by esbuild from {legal.name.removesuffix('.LEGAL.txt')}\n"
             )
             out.append("-" * 100 + "\n")
-            out.append(
-                legal.read_text(encoding="utf-8", errors="replace").rstrip() + "\n"
-            )
+            out.append(legal.read_text(encoding="utf-8", errors="replace").rstrip() + "\n")
             out.append(RULE + "\n")
     return out, len(entries)
 
@@ -550,9 +519,7 @@ def main() -> int:
     parser.add_argument("--version", default="")
     parser.add_argument("--commit", default="unknown")
     parser.add_argument(
-        "--python-license",
-        type=Path,
-        help="CPython's own LICENSE.txt (python-build-standalone)",
+        "--python-license", type=Path, help="CPython's own LICENSE.txt (python-build-standalone)"
     )
     parser.add_argument(
         "--js-package",
@@ -565,9 +532,7 @@ def main() -> int:
         "--copyleft-sources", type=Path, help="scripts/installer/copyleft-sources.json"
     )
     parser.add_argument(
-        "--sources-name",
-        default="third-party-sources",
-        help="folder of the source archives",
+        "--sources-name", default="third-party-sources", help="folder of the source archives"
     )
     parser.add_argument(
         "--energyplus",
@@ -610,9 +575,7 @@ def main() -> int:
     energyplus = args.energyplus / "LICENSE.txt" if args.energyplus else None
     if energyplus is not None and energyplus.is_file():
         out.append(ENERGYPLUS.format(rule=RULE, name=ENERGYPLUS_NAME))
-        out.append(
-            energyplus.read_text(encoding="utf-8", errors="replace").rstrip() + "\n"
-        )
+        out.append(energyplus.read_text(encoding="utf-8", errors="replace").rstrip() + "\n")
         out.append(f"\n{RULE}\n\n")
     if librecad is not None:
         out.extend(librecad_section(args.librecad, librecad, args.sources_name))
@@ -651,9 +614,7 @@ def main() -> int:
             out.append(missing_license_note(name, declared_license(dist), lgpl3))
         for path in files:
             out.append(f"[{path.name}]\n")
-            out.append(
-                path.read_text(encoding="utf-8", errors="replace").rstrip() + "\n\n"
-            )
+            out.append(path.read_text(encoding="utf-8", errors="replace").rstrip() + "\n\n")
         out.append(RULE + "\n")
 
     args.out.parent.mkdir(parents=True, exist_ok=True)

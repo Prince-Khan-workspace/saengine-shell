@@ -49,11 +49,7 @@ def find_program_dir(source: Path) -> Path:
     if (source / PROGRAM).is_file():
         return source
     hits = sorted(
-        (
-            p.parent
-            for p in source.rglob("*")
-            if p.is_file() and p.name.lower() == PROGRAM
-        ),
+        (p.parent for p in source.rglob("*") if p.is_file() and p.name.lower() == PROGRAM),
         key=lambda p: (len(p.relative_to(source).parts), str(p)),
     )
     if not hits:
@@ -76,9 +72,7 @@ def program_version(exe: Path, timeout: float = 60) -> str:
         raise BundleError(f"{exe} does not run: {exc}") from exc
     match = re.search(r"dwg2dxf\s+(\S+)", done.stdout)
     if done.returncode != 0 or not match:
-        raise BundleError(
-            f"{exe} --version answered {done.returncode}: {done.stdout.strip()!r}"
-        )
+        raise BundleError(f"{exe} --version answered {done.returncode}: {done.stdout.strip()!r}")
     return match.group(1)
 
 
@@ -95,9 +89,7 @@ def bundle(
     root = find_program_dir(source)
     missing = [name for name in KEEP if not (root / name).is_file()]
     if missing:
-        raise BundleError(
-            f"{root} lacks {', '.join(missing)}: not a LibreDWG Windows build"
-        )
+        raise BundleError(f"{root} lacks {', '.join(missing)}: not a LibreDWG Windows build")
     keep = KEEP + tuple(name for name in OPTIONAL if (root / name).is_file())
     licenses = list(licenses or [])
     for path in licenses:
@@ -112,9 +104,7 @@ def bundle(
         print("warning: no licence text is bundled with LibreDWG (pass --license)")
     version = program_version(root / PROGRAM) if check else None
     if expect_version and version and version != expect_version:
-        raise BundleError(
-            f"{root / PROGRAM} is version {version}, expected {expect_version}"
-        )
+        raise BundleError(f"{root / PROGRAM} is version {version}, expected {expect_version}")
     size = sum((root / name).stat().st_size for name in keep) + sum(
         p.stat().st_size for p in licenses
     )
@@ -150,9 +140,7 @@ def bundle(
     if check:
         program_version(dest / PROGRAM)  # runs from the bundle, with only the kept DLL
     manifest["source"] = root.name
-    (dest / MANIFEST_NAME).write_text(
-        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
-    )
+    (dest / MANIFEST_NAME).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return manifest
 
 
@@ -163,9 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--license", type=Path, action="append", default=[])
     parser.add_argument("--expect-version")
     parser.add_argument("--require-licenses", action="store_true")
-    parser.add_argument(
-        "--no-check", action="store_true", help="do not run dwg2dxf --version"
-    )
+    parser.add_argument("--no-check", action="store_true", help="do not run dwg2dxf --version")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     try:

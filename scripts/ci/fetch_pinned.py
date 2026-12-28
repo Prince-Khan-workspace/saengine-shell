@@ -59,9 +59,7 @@ def load_manifest(path: Path = MANIFEST) -> dict[str, dict]:
                 raise PinError(f"{path.name}: an item lacks '{key}': {item}")
         sha = item["sha256"].lower()
         if len(sha) != 64 or any(c not in "0123456789abcdef" for c in sha):
-            raise PinError(
-                f"{path.name}: {item['name']} has no valid SHA-256 ({item['sha256']})"
-            )
+            raise PinError(f"{path.name}: {item['name']} has no valid SHA-256 ({item['sha256']})")
         if item["name"] in by_name:
             raise PinError(f"{path.name}: {item['name']} is listed twice")
         by_name[item["name"]] = item
@@ -83,9 +81,7 @@ def verify(path: Path, item: dict) -> str:
     size = item.get("size")
     actual_size = path.stat().st_size
     if size is not None and actual_size != size:
-        raise PinError(
-            f"{path.name}: {actual_size} bytes, the pin says {size} ({item['name']})"
-        )
+        raise PinError(f"{path.name}: {actual_size} bytes, the pin says {size} ({item['name']})")
     actual = sha256_of(path)
     if actual != item["sha256"].lower():
         raise PinError(
@@ -112,9 +108,7 @@ def copy_with_deadline(response, handle, clock=time.monotonic) -> None:
             window_start, window_bytes = clock(), 0
 
 
-def download(
-    item: dict, cache: Path, opener=urllib.request.urlopen, sleep=time.sleep
-) -> Path:
+def download(item: dict, cache: Path, opener=urllib.request.urlopen, sleep=time.sleep) -> Path:
     """``<cache>/<file>``, downloaded when missing, checked either way."""
     cache.mkdir(parents=True, exist_ok=True)
     target = cache / item["file"]
@@ -129,23 +123,16 @@ def download(
     partial = target.with_name(target.name + ".partial")
     request = urllib.request.Request(item["url"], headers={"User-Agent": "saengine-ci"})
     for attempt in range(1, ATTEMPTS + 1):
-        print(
-            f"download {item['url']}" + (f" (attempt {attempt})" if attempt > 1 else "")
-        )
+        print(f"download {item['url']}" + (f" (attempt {attempt})" if attempt > 1 else ""))
         try:
-            with (
-                opener(request, timeout=TIMEOUT) as response,
-                partial.open("wb") as handle,
-            ):
+            with opener(request, timeout=TIMEOUT) as response, partial.open("wb") as handle:
                 copy_with_deadline(response, handle)
             break
         except (OSError, urllib.error.URLError, http.client.HTTPException) as error:
             # OSError covers socket timeouts, resets and TimeoutError from the speed check.
             partial.unlink(missing_ok=True)
             if attempt == ATTEMPTS:
-                raise PinError(
-                    f"{item['url']}: {error} (after {ATTEMPTS} attempts)"
-                ) from error
+                raise PinError(f"{item['url']}: {error} (after {ATTEMPTS} attempts)") from error
             pause = 15 * attempt
             print(f"failed   {error}; retrying in {pause} s")
             sleep(pause)
@@ -182,29 +169,18 @@ def unpack(archive: Path, item: dict, out: Path, run=subprocess.run) -> Path:
             for member in zf.namelist():
                 resolved = (dest / member).resolve()
                 if not resolved.is_relative_to(dest.resolve()):
-                    raise PinError(
-                        f"{archive.name}: unsafe path in the archive: {member}"
-                    )
+                    raise PinError(f"{archive.name}: unsafe path in the archive: {member}")
             zf.extractall(dest)
     elif kind == "7z":
         seven = shutil.which("7z") or shutil.which("7z.exe")
         if seven is None:
-            candidate = (
-                Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
-                / "7-Zip/7z.exe"
-            )
+            candidate = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "7-Zip/7z.exe"
             seven = str(candidate) if candidate.is_file() else None
         if seven is None:
             raise PinError("7-Zip (7z) is not on PATH: it unpacks the NSIS installer")
-        result = run(
-            [seven, "x", "-y", f"-o{dest}", str(archive)],
-            capture_output=True,
-            text=True,
-        )
+        result = run([seven, "x", "-y", f"-o{dest}", str(archive)], capture_output=True, text=True)
         if result.returncode != 0:
-            raise PinError(
-                f"7z x {archive.name} failed ({result.returncode}): {result.stderr}"
-            )
+            raise PinError(f"7z x {archive.name} failed ({result.returncode}): {result.stderr}")
     else:
         raise PinError(f"{item['name']}: unknown unpack kind '{kind}'")
     return find_program(dest, item["program"]) if item.get("program") else dest
@@ -223,9 +199,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
     parser.add_argument("--cache", type=Path, help="download folder")
     parser.add_argument("--out", type=Path, help="folder for unpacked archives")
-    parser.add_argument(
-        "--verify", type=Path, help="only check this local file against --name"
-    )
+    parser.add_argument("--verify", type=Path, help="only check this local file against --name")
     parser.add_argument("--name", help="the manifest item --verify checks against")
     parser.add_argument("--list", action="store_true", help="print the manifest")
     args = parser.parse_args(argv)

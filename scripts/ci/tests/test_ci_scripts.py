@@ -70,14 +70,9 @@ def test_manifest_pins_every_download() -> None:
         items["energyplus"]["sha256"]
         == "15ab698803f459444ec3e97ee52ab9f99db93a583819c7821b17dfcd7b4461e7"
     )
-    assert items["librecad"]["url"].endswith(
-        "/v2.2.1.6/LibreCAD-v2.2.1.6-win64-msvc.exe"
-    )
+    assert items["librecad"]["url"].endswith("/v2.2.1.6/LibreCAD-v2.2.1.6-win64-msvc.exe")
     assert items["libredwg"]["url"].endswith("/0.14/libredwg-0.14-win64.zip")
-    assert (
-        items["libredwg"]["unpack"] == "zip"
-        and items["libredwg"]["program"] == "dwg2dxf.exe"
-    )
+    assert items["libredwg"]["unpack"] == "zip" and items["libredwg"]["program"] == "dwg2dxf.exe"
     assert all(item["url"].startswith("https://") for item in items.values())
 
 
@@ -113,13 +108,8 @@ def test_download_keeps_only_a_verified_file(tmp_path: Path) -> None:
     fetch.download(item_for(data), tmp_path, opener=opener)  # cached and re-checked
     assert len(calls) == 1
     with pytest.raises(fetch.PinError):
-        fetch.download(
-            {**item_for(data), "file": "bad.bin", "sha256": "1" * 64}, tmp_path, opener
-        )
-    assert (
-        not (tmp_path / "bad.bin").exists()
-        and not (tmp_path / "bad.bin.partial").exists()
-    )
+        fetch.download({**item_for(data), "file": "bad.bin", "sha256": "1" * 64}, tmp_path, opener)
+    assert not (tmp_path / "bad.bin").exists() and not (tmp_path / "bad.bin.partial").exists()
 
 
 def test_download_retries_and_gives_up(tmp_path: Path) -> None:
@@ -140,9 +130,7 @@ def test_download_retries_and_gives_up(tmp_path: Path) -> None:
 
     pauses.clear()
     with pytest.raises(fetch.PinError, match="after 4 attempts"):
-        fetch.download(
-            {**item_for(data), "file": "dead.bin"}, tmp_path, dead, pauses.append
-        )
+        fetch.download({**item_for(data), "file": "dead.bin"}, tmp_path, dead, pauses.append)
     assert len(pauses) == fetch.ATTEMPTS - 1
     assert not (tmp_path / "dead.bin.partial").exists()
 
@@ -198,39 +186,19 @@ def test_unpack_7z_runs_7zip(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     assert seen[0][:3] == ["7z", "x", "-y"]
 
 
-def test_verify_command_line(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_verify_command_line(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     data = b"energyplus zip"
     manifest = tmp_path / "m.json"
     manifest.write_text(json.dumps({"items": [item_for(data, name="energyplus")]}))
     local = tmp_path / "local.zip"
     local.write_bytes(data)
     assert (
-        fetch.main(
-            [
-                "--manifest",
-                str(manifest),
-                "--verify",
-                str(local),
-                "--name",
-                "energyplus",
-            ]
-        )
+        fetch.main(["--manifest", str(manifest), "--verify", str(local), "--name", "energyplus"])
         == 0
     )
     local.write_bytes(data + b"tampered")
     assert (
-        fetch.main(
-            [
-                "--manifest",
-                str(manifest),
-                "--verify",
-                str(local),
-                "--name",
-                "energyplus",
-            ]
-        )
+        fetch.main(["--manifest", str(manifest), "--verify", str(local), "--name", "energyplus"])
         == 1
     )
     assert "bytes" in capsys.readouterr().err
@@ -245,14 +213,7 @@ def case(case_id: str, *quantities: tuple[str, bool], error: str | None = None) 
         "error": error,
         "pass": all(ok for _, ok in quantities),
         "quantities": [
-            {
-                "name": n,
-                "pass": ok,
-                "saengine": 1,
-                "reference": 1,
-                "ratio": 1.0,
-                "tolerance": 0.01,
-            }
+            {"name": n, "pass": ok, "saengine": 1, "reference": 1, "ratio": 1.0, "tolerance": 0.01}
             for n, ok in quantities
         ],
     }
@@ -264,12 +225,7 @@ def test_expected_failure_list_matches_the_test() -> None:
 
 def test_known_failures_pass_the_check() -> None:
     expected = {"A9": {"tip a", "tip b"}}
-    pack = {
-        "cases": [
-            case("A1", ("x", True)),
-            case("A9", ("tip a", False), ("tip b", False)),
-        ]
-    }
+    pack = {"cases": [case("A1", ("x", True)), case("A9", ("tip a", False), ("tip b", False))]}
     assert checker.check(pack, expected, expected) == ([], [])
 
 
@@ -301,15 +257,11 @@ def test_verification_step_does_not_stop_the_job() -> None:
     """The pack exits 1 while A9 fails; CI must leave the decision to the checker."""
     import yaml
 
-    workflow = yaml.safe_load(
-        (REPO / ".github" / "workflows" / "ci.yml").read_text("utf-8")
-    )
+    workflow = yaml.safe_load((REPO / ".github" / "workflows" / "ci.yml").read_text("utf-8"))
     steps = workflow["jobs"]["python"]["steps"]
     names = [s.get("name") for s in steps]
     pack = steps[names.index("Verification pack (quick run)")]
-    check = steps[
-        names.index("Check the verification pack against the expected failures")
-    ]
+    check = steps[names.index("Check the verification pack against the expected failures")]
     assert pack["run"].rstrip().endswith("|| true") or pack.get("continue-on-error")
     assert "if" not in check or "always()" in check["if"]
 
@@ -343,10 +295,7 @@ def licence_files(root: Path) -> list[Path]:
     folder = root / "licences"
     folder.mkdir()
     out = []
-    for name, text in (
-        ("LICENSE", "LibreCAD and the GPLv2"),
-        ("gpl-2.0.txt", "GNU GPL v2"),
-    ):
+    for name, text in (("LICENSE", "LibreCAD and the GPLv2"), ("gpl-2.0.txt", "GNU GPL v2")):
         (folder / name).write_text(text)
         out.append(folder / name)
     return out
@@ -354,9 +303,7 @@ def licence_files(root: Path) -> list[Path]:
 
 def test_dry_run_copies_nothing(tmp_path: Path) -> None:
     source = fake_librecad(tmp_path)
-    manifest = bundle.bundle(
-        source, tmp_path / "dest", licence_files(tmp_path), dry_run=True
-    )
+    manifest = bundle.bundle(source, tmp_path / "dest", licence_files(tmp_path), dry_run=True)
     assert not (tmp_path / "dest").exists()
     assert manifest["files"] == 9 + 2
     assert manifest["qt_modules"] == ["qtbase", "qtimageformats", "qtsvg"]
@@ -365,12 +312,8 @@ def test_dry_run_copies_nothing(tmp_path: Path) -> None:
 def test_bundle_copies_the_program_without_installer_files(tmp_path: Path) -> None:
     source = fake_librecad(tmp_path)
     dest = tmp_path / "app" / "resources" / "librecad"
-    manifest = bundle.bundle(
-        source.parent, dest, licence_files(tmp_path), expect_version="2.2.1.6"
-    )
-    copied = sorted(
-        p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()
-    )
+    manifest = bundle.bundle(source.parent, dest, licence_files(tmp_path), expect_version="2.2.1.6")
+    copied = sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file())
     assert copied == [
         "LibreCAD.exe",
         "Qt5Core.dll",
@@ -391,9 +334,7 @@ def test_bundle_copies_the_program_without_installer_files(tmp_path: Path) -> No
     assert written["license"] == "GPL-2.0-only" and written["qt_major"] == "5"
 
 
-def test_trimmed_bundle_drops_the_installer_cjk_fonts_and_translations(
-    tmp_path: Path,
-) -> None:
+def test_trimmed_bundle_drops_the_installer_cjk_fonts_and_translations(tmp_path: Path) -> None:
     source = fake_librecad(tmp_path)
     extra = (
         "vc_redist.x64.exe",
@@ -411,12 +352,7 @@ def test_trimmed_bundle_drops_the_installer_cjk_fonts_and_translations(
         (source / name).write_bytes(b"x")
     crt = tmp_path / "Microsoft.VC145.CRT"
     crt.mkdir()
-    for name in (
-        "vcruntime140.dll",
-        "vcruntime140_1.dll",
-        "msvcp140.dll",
-        "vccorlib140.dll",
-    ):
+    for name in ("vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "vccorlib140.dll"):
         (crt / name).write_bytes(b"CRT" + name.encode())
     dest = tmp_path / "dest"
     manifest = bundle.bundle(source, dest, vc_runtime=crt)
@@ -446,17 +382,9 @@ def test_trimmed_bundle_drops_the_installer_cjk_fonts_and_translations(
         "vcruntime140_1.dll",
     ]
     whole = bundle.bundle(source, tmp_path / "whole", trim=False)
-    assert (
-        whole["trimmed"] is False
-        and (tmp_path / "whole" / "vc_redist.x64.exe").is_file()
-    )
+    assert whole["trimmed"] is False and (tmp_path / "whole" / "vc_redist.x64.exe").is_file()
     with pytest.raises(bundle.BundleError, match="Microsoft.VC14x.CRT"):
-        bundle.bundle(
-            source,
-            tmp_path / "bad",
-            vc_runtime=tmp_path / "licences-none",
-            dry_run=True,
-        )
+        bundle.bundle(source, tmp_path / "bad", vc_runtime=tmp_path / "licences-none", dry_run=True)
 
 
 def test_release_build_requires_the_licence_texts(tmp_path: Path) -> None:
@@ -469,9 +397,7 @@ def test_release_build_requires_the_licence_texts(tmp_path: Path) -> None:
         bundle.bundle(empty, tmp_path / "dest")
 
 
-@pytest.mark.skipif(
-    sys.platform != "win32", reason="PE version resources are read on Windows"
-)
+@pytest.mark.skipif(sys.platform != "win32", reason="PE version resources are read on Windows")
 def test_version_resource_is_read_and_checked(tmp_path: Path) -> None:
     source = fake_librecad(tmp_path)
     shutil.copy2(Path(r"C:\Windows\System32\notepad.exe"), source / "LibreCAD.exe")
@@ -485,16 +411,10 @@ def test_version_resource_is_read_and_checked(tmp_path: Path) -> None:
 
 
 def test_notices_list_librecad_sources_only_when_bundled(tmp_path: Path) -> None:
-    sources = json.loads(
-        (INSTALLER / "copyleft-sources.json").read_text(encoding="utf-8")
-    )
+    sources = json.loads((INSTALLER / "copyleft-sources.json").read_text(encoding="utf-8"))
     names = [s["name"] for s in notices.shipped_sources(sources["sources"], None)]
     assert names == ["gmsh", "ifcopenshell", "cytriangle", "web-ifc"]
-    librecad = {
-        "version": "2.2.1.6",
-        "qt_version": "5.15.2",
-        "qt_modules": ["qtbase", "qtsvg"],
-    }
+    librecad = {"version": "2.2.1.6", "qt_version": "5.15.2", "qt_modules": ["qtbase", "qtsvg"]}
     names = [s["name"] for s in notices.shipped_sources(sources["sources"], librecad)]
     assert names[-3:] == ["librecad", "qt-qtbase", "qt-qtsvg"]
     for entry in sources["sources"]:
@@ -505,9 +425,7 @@ def test_notices_list_librecad_sources_only_when_bundled(tmp_path: Path) -> None
 def test_notices_librecad_section(tmp_path: Path) -> None:
     folder = tmp_path / "librecad"
     (folder / "licenses").mkdir(parents=True)
-    (folder / "licenses" / "gpl-2.0.txt").write_text(
-        "GNU GENERAL PUBLIC LICENSE Version 2"
-    )
+    (folder / "licenses" / "gpl-2.0.txt").write_text("GNU GENERAL PUBLIC LICENSE Version 2")
     data = {
         "version": "2.2.1.6",
         "qt_version": "5.15.2",
@@ -516,17 +434,9 @@ def test_notices_librecad_section(tmp_path: Path) -> None:
     }
     (folder / "SAENGINE-BUNDLE.json").write_text(json.dumps(data))
     loaded = notices.librecad_bundle(folder)
-    text = "".join(
-        notices.librecad_section(folder, loaded, "SAEngine-1-third-party-sources")
-    )
-    assert (
-        "LibreCAD 2.2.1.6" in text
-        and "GPL-2.0-only" in text
-        and "LGPL-3.0-only" in text
-    )
-    assert (
-        "qt/5.15/5.15.2/submodules" in text and "SAEngine-1-third-party-sources" in text
-    )
+    text = "".join(notices.librecad_section(folder, loaded, "SAEngine-1-third-party-sources"))
+    assert "LibreCAD 2.2.1.6" in text and "GPL-2.0-only" in text and "LGPL-3.0-only" in text
+    assert "qt/5.15/5.15.2/submodules" in text and "SAEngine-1-third-party-sources" in text
     assert "[resources/librecad/licenses/gpl-2.0.txt]" in text and "Version 2" in text
     assert "releases/download/v2.2.1.6/LibreCAD-v2.2.1.6.tar.gz" in text
     assert "left out" not in text and "Distributable Code" in text
@@ -541,18 +451,11 @@ def test_notices_librecad_section(tmp_path: Path) -> None:
 
 
 def test_notices_list_libredwg_source_only_when_bundled(tmp_path: Path) -> None:
-    sources = json.loads(
-        (INSTALLER / "copyleft-sources.json").read_text(encoding="utf-8")
-    )
-    assert "libredwg" not in [
-        s["name"] for s in notices.shipped_sources(sources["sources"], None)
-    ]
+    sources = json.loads((INSTALLER / "copyleft-sources.json").read_text(encoding="utf-8"))
+    assert "libredwg" not in [s["name"] for s in notices.shipped_sources(sources["sources"], None)]
     shipped = notices.shipped_sources(sources["sources"], None, {"version": "0.14"})
     assert [s["name"] for s in shipped][-1] == "libredwg"
-    assert (
-        shipped[-1]["version"] == "0.14"
-        and shipped[-1]["file"] == "libredwg-0.14.tar.xz"
-    )
+    assert shipped[-1]["version"] == "0.14" and shipped[-1]["file"] == "libredwg-0.14.tar.xz"
     assert shipped[-1]["sha256"]
 
 
@@ -563,18 +466,14 @@ def test_notices_libredwg_section(tmp_path: Path) -> None:
     data = {"version": "0.14", "licenses": ["licenses/COPYING"]}
     (folder / "SAENGINE-BUNDLE.json").write_text(json.dumps(data))
     loaded = notices.librecad_bundle(folder)
-    text = "".join(
-        notices.libredwg_section(folder, loaded, "SAEngine-1-third-party-sources")
-    )
+    text = "".join(notices.libredwg_section(folder, loaded, "SAEngine-1-third-party-sources"))
     assert "GNU LibreDWG 0.14" in text and "GPL-3.0-or-later" in text
     assert "https://ftp.gnu.org/gnu/libredwg/libredwg-0.14.tar.xz" in text
     assert "[resources/libredwg/licenses/COPYING]" in text and "Version 3" in text
     assert "SAEngine-1-third-party-sources" in text
 
 
-def test_notices_freecad_profile_table(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_notices_freecad_profile_table(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import importlib.util
     import types
 
@@ -588,9 +487,7 @@ def test_notices_freecad_profile_table(
     data = package / "importers" / "data"
     data.mkdir(parents=True)
     (data / "freecad-profiles.csv").write_text("UB,UB127x76x13,H,76,127,4,7.6\n")
-    (data / "freecad-profiles.LICENSE.txt").write_text(
-        "GNU LESSER GENERAL PUBLIC LICENSE 2.1"
-    )
+    (data / "freecad-profiles.LICENSE.txt").write_text("GNU LESSER GENERAL PUBLIC LICENSE 2.1")
     text = "".join(notices.freecad_section())
     assert "FreeCAD profile table" in text and "LGPL-2.1-or-later" in text
     assert notices.FREECAD_COMMIT in text and "[freecad-profiles.LICENSE.txt]" in text
@@ -601,13 +498,7 @@ def test_notices_freecad_profile_table(
 
 def fake_libredwg(root: Path) -> Path:
     folder = root / "unpacked"
-    for name in (
-        "dwg2dxf.exe",
-        "libredwg-0.dll",
-        "dwgread.exe",
-        "libiconv-2.dll",
-        "README.txt",
-    ):
+    for name in ("dwg2dxf.exe", "libredwg-0.dll", "dwgread.exe", "libiconv-2.dll", "README.txt"):
         (folder / name).parent.mkdir(parents=True, exist_ok=True)
         (folder / name).write_bytes(b"MZ" + name.encode())
     (folder / "include").mkdir()
@@ -623,9 +514,7 @@ def test_libredwg_bundle_keeps_only_the_converter(tmp_path: Path) -> None:
     manifest = dwg_bundle.bundle(
         source, dest, [copying], "0.14", require_licenses=True, check=False
     )
-    assert sorted(
-        p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()
-    ) == [
+    assert sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()) == [
         "SAENGINE-BUNDLE.json",
         "dwg2dxf.exe",
         "libredwg-0.dll",
@@ -660,9 +549,7 @@ def test_libredwg_bundle_refusals(tmp_path: Path) -> None:
     assert not dest.exists()
 
 
-def test_libredwg_bundle_dry_run(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_libredwg_bundle_dry_run(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     source = fake_libredwg(tmp_path / "zip")
     dest = tmp_path / "dest"
     dwg_bundle.bundle(source, dest, check=False, dry_run=True, expect_version="0.14")
@@ -675,10 +562,7 @@ def test_libredwg_bundle_dry_run(
 
 def test_release_version() -> None:
     assert release.release_version("Pre-Alpha-v5", None, "v0.0.35") == "0.0.35-alpha.5"
-    assert (
-        release.release_version("Pre-Alpha-v5", "0.1.0-beta", "anything")
-        == "0.1.0-beta"
-    )
+    assert release.release_version("Pre-Alpha-v5", "0.1.0-beta", "anything") == "0.1.0-beta"
     with pytest.raises(release.ReleaseError, match="release commit"):
         release.release_version("Pre-Alpha-v5", None, "Fix the soil page")
     with pytest.raises(release.ReleaseError, match="Pre-Alpha-v"):
@@ -690,18 +574,11 @@ def test_release_version() -> None:
     assert release.release_version("Alpha-v5", None, "v0.0.54") == "0.0.54-alpha.5"
     # #275: the tag sits on the merge of beta into main; x.y.z from workbench/package.json.
     merge = "Merge pull request #373 from The-Studio-of-Sadiq/beta"
-    assert (
-        release.release_version("Alpha-v2", None, merge, "0.0.51") == "0.0.51-alpha.2"
-    )
+    assert release.release_version("Alpha-v2", None, merge, "0.0.51") == "0.0.51-alpha.2"
     old = "Merge beta into main: Pre-Alpha 10 (0.0.49)"
-    assert (
-        release.release_version("Pre-Alpha-v10", None, old, "0.0.49")
-        == "0.0.49-alpha.10"
-    )
+    assert release.release_version("Pre-Alpha-v10", None, old, "0.0.49") == "0.0.49-alpha.10"
     with pytest.raises(release.ReleaseError, match="release commit"):
-        release.release_version(
-            "Alpha-v3", None, "Merge pull request #9 from x/side/a", "0.0.52"
-        )
+        release.release_version("Alpha-v3", None, "Merge pull request #9 from x/side/a", "0.0.52")
     with pytest.raises(release.ReleaseError, match="release commit"):
         release.release_version("Alpha-v3", None, merge)
 
@@ -720,9 +597,7 @@ def test_test_build_version() -> None:
 def test_test_build_assets_ignore_the_release_folders(tmp_path: Path) -> None:
     fake_release_repo(tmp_path, "0.0.42-ci.3", "Pre-Alpha-v5")
     (tmp_path / "docs" / "release" / "stray.pdf").write_bytes(b"%PDF")
-    assets, notes = release.collect_assets(
-        "", "0.0.42-ci.3", tmp_path / "out", repo=tmp_path
-    )
+    assets, notes = release.collect_assets("", "0.0.42-ci.3", tmp_path / "out", repo=tmp_path)
     names = {a.name for a in assets}
     assert "stray.pdf" not in names and "SAEngine.Testing.Guide.pdf" not in names
     assert "SAEngine-x64-user-setup-0.0.42-ci.3.exe" in names
@@ -732,9 +607,7 @@ def test_test_build_assets_ignore_the_release_folders(tmp_path: Path) -> None:
 def fake_release_repo(root: Path, version: str, tag: str) -> None:
     dist = root / "dist"
     (dist / f"SAEngine-{version}-third-party-sources").mkdir(parents=True)
-    (dist / f"SAEngine-{version}-third-party-sources" / "README.txt").write_text(
-        "sources"
-    )
+    (dist / f"SAEngine-{version}-third-party-sources" / "README.txt").write_text("sources")
     setup = dist / f"SAEngine-x64-user-setup-{version}.exe"
     setup.write_bytes(b"setup")
     digest = hashlib.sha256(b"setup").hexdigest()
@@ -753,9 +626,7 @@ def test_release_assets(tmp_path: Path) -> None:
     fake_release_repo(tmp_path, version, tag)
     pdf = tmp_path / "manual.pdf"
     pdf.write_bytes(b"%PDF")
-    assets, notes = release.collect_assets(
-        tag, version, tmp_path / "out" / "assets", pdf, tmp_path
-    )
+    assets, notes = release.collect_assets(tag, version, tmp_path / "out" / "assets", pdf, tmp_path)
     assert [a.name for a in assets] == [
         f"SAEngine-x64-user-setup-{version}.exe",
         f"SAEngine-x64-user-setup-{version}.exe.sha256",
@@ -766,18 +637,13 @@ def test_release_assets(tmp_path: Path) -> None:
     ]
     with zipfile.ZipFile(tmp_path / "out" / "assets" / "Sample.Frame.zip") as zf:
         assert zf.namelist() == ["Sample Frame/Sample Frame.saengine"]
-    assert (
-        notes.read_text()
-        == f"Release {version}: `{hashlib.sha256(b'setup').hexdigest()}`\n"
-    )
+    assert notes.read_text() == f"Release {version}: `{hashlib.sha256(b'setup').hexdigest()}`\n"
 
 
 def test_release_assets_need_a_matching_checksum(tmp_path: Path) -> None:
     version, tag = "0.0.35-alpha.5", "Pre-Alpha-v5"
     fake_release_repo(tmp_path, version, tag)
-    (tmp_path / "dist" / f"SAEngine-x64-user-setup-{version}.exe").write_bytes(
-        b"changed"
-    )
+    (tmp_path / "dist" / f"SAEngine-x64-user-setup-{version}.exe").write_bytes(b"changed")
     with pytest.raises(release.ReleaseError, match="does not match"):
         release.collect_assets(tag, version, tmp_path / "out", None, tmp_path)
 
@@ -853,14 +719,9 @@ def test_cmd_shim_end_to_end(tmp_path: Path) -> None:
             ["cmd", "/c", shim, "run", "x"], check=False, capture_output=True, text=True
         )
         assert done.returncode == 1
-        assert (
-            "'saengine.cli'" in done.stderr
-            and "No module named 'saengine'" in done.stderr
-        )
+        assert "'saengine.cli'" in done.stderr and "No module named 'saengine'" in done.stderr
     finally:
-        subprocess.run(
-            ["cmd", "/c", "rmdir", str(install / "resources" / "python")], check=False
-        )
+        subprocess.run(["cmd", "/c", "rmdir", str(install / "resources" / "python")], check=False)
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="runs cmd.exe")
@@ -869,21 +730,14 @@ def test_cmd_shim_hands_elevated_writes_to_the_app_launcher(tmp_path: Path) -> N
     install = tmp_path / "SAEngine"
     (install / "bin").mkdir(parents=True)
     shutil.copy2(INSTALLER / "saengine.cmd", install / "bin" / "saengine.cmd")
-    (install / "bin" / "saengine-app.cmd").write_bytes(
-        b"@echo off\r\necho app:%*\r\nexit /b 7\r\n"
-    )
+    (install / "bin" / "saengine-app.cmd").write_bytes(b"@echo off\r\necho app:%*\r\nexit /b 7\r\n")
     shim = str(install / "bin" / "saengine.cmd")
-    for args in (
-        ["--file-write", "C:\\a b\\args"],
-        ["--file-chmod", "--file-write", "x"],
-    ):
+    for args in (["--file-write", "C:\\a b\\args"], ["--file-chmod", "--file-write", "x"]):
         done = subprocess.run(
             ["cmd", "/c", shim, *args], check=False, capture_output=True, text=True
         )
         assert done.returncode == 7, done.stderr
         assert done.stdout.strip().startswith("app:" + args[0])
     # Anything else is the Python command line (here: no bundled Python, so 9009).
-    other = subprocess.run(
-        ["cmd", "/c", shim, "run"], check=False, capture_output=True, text=True
-    )
+    other = subprocess.run(["cmd", "/c", shim, "run"], check=False, capture_output=True, text=True)
     assert other.returncode == 9009
