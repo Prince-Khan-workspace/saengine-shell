@@ -7,7 +7,7 @@ import assert from 'assert';
 import { URI } from '../../../../../base/common/uri.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 import { PROJECT_PARTS } from '../../../../services/saengineProject/common/saengineProject.js';
-import { editorPartId, isPartEditor, isSectionActive, partSections, splitProjectPath, stateText } from '../../browser/projectParts.js';
+import { editorPartId, isPartEditor, isSectionActive, nextOwnStep, partGroups, partSections, splitProjectPath, stateText } from '../../browser/projectParts.js';
 
 suite('SAEngine - project parts', () => {
 
@@ -28,6 +28,20 @@ suite('SAEngine - project parts', () => {
 			{ head: '', tail: '~' },
 			{ head: join(URI.file('/home').fsPath, 'eng', 'Documents', ''), tail: join('SAEngine Projects', 'Sample Frame') },
 		]);
+	});
+
+	test('a separate program lists and suggests only its own parts', () => {
+		const soil = { id: 'soil', name: 'SAEngine Soil', parts: ['soil'], homePart: 'soil' };
+		const statuses = PROJECT_PARTS.map(part => ({ part: part.id, state: 'defaults' as const, text: '' }));
+		const done = statuses.map(s => s.part === 'soil' ? { ...s, state: 'done' as const } : s);
+		const listed = (program: typeof soil | null) => partGroups(PROJECT_PARTS, program).flatMap(g => g.parts.map(p => `${p.number} ${p.part.id}`));
+		assert.deepStrictEqual({
+			soil: listed(soil),
+			all: listed(null).length,
+			next: nextOwnStep(statuses, soil)?.status.part,
+			nextWhenDone: nextOwnStep(done, soil),
+			nextOfAll: nextOwnStep(done, null)?.status.part,
+		}, { soil: ['1 soil'], all: PROJECT_PARTS.length, next: 'soil', nextWhenDone: undefined, nextOfAll: 'settings' });
 	});
 
 	test('a part without its own text shows its state in lower case', () => {

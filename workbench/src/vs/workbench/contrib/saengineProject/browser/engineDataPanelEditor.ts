@@ -29,6 +29,7 @@ import { ITelemetryService } from '../../../../platform/telemetry/common/telemet
 import { defaultButtonStyles } from '../../../../platform/theme/browser/defaultStyles.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
 import { csvText } from '../../../../platform/saengine/common/csv.js';
+import { ownsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { EditorPane } from '../../../browser/parts/editor/editorPane.js';
 import { IEditorOpenContext } from '../../../common/editor.js';
 import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
@@ -308,6 +309,9 @@ export class EngineDataPanelEditor extends EditorPane {
 			append(bar, $('span', undefined, localize('dataPanel.selectMember', "Select a member in the floor plan, the 3D view or the Model Explorer to fill in its values.")));
 		}
 		const open = (label: string, part: string) => {
+			if (!ownsPart(thisProgram, part)) {
+				return;
+			}
 			const button = append(bar, $<HTMLButtonElement>('button.sa-dp-link', { type: 'button' }, label));
 			this.fieldStore.add(addDisposableListener(button, EventType.CLICK, () => this.openPart(part)));
 		};

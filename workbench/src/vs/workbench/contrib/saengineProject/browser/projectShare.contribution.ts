@@ -19,6 +19,7 @@ import { IInstantiationService, ServicesAccessor } from '../../../../platform/in
 import { INotificationService, Severity } from '../../../../platform/notification/common/notification.js';
 import { IQuickInputService, IQuickPickItem } from '../../../../platform/quickinput/common/quickInput.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
+import { ownsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { IHostService } from '../../../services/host/browser/host.js';
 import { ISaengineProjectService } from '../../../services/saengineProject/common/saengineProject.js';
@@ -174,7 +175,7 @@ class ShareFlows {
 
 	private async pickPart(placeHolder: string): Promise<string | undefined> {
 		const status = this.shareService.status;
-		const items = this.projectService.parts.map(part => {
+		const items = this.projectService.parts.filter(part => ownsPart(thisProgram, part.id)).map(part => {
 			const lock = status?.locks.find(l => l.part === part.id);
 			return {
 				id: part.id,

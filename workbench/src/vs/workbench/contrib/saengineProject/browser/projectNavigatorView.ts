@@ -30,10 +30,10 @@ import { EditorResourceAccessor } from '../../../common/editor.js';
 import { IViewDescriptorService } from '../../../common/views.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { isPartSectionPane } from '../../../services/saengineProject/common/partSections.js';
-import { IPartStatus, ISaenginePartStatusService, nextStep } from '../../../services/saengineProject/common/partStatus.js';
+import { IPartStatus, ISaenginePartStatusService } from '../../../services/saengineProject/common/partStatus.js';
 import { IProjectPart, ISaengineProjectService } from '../../../services/saengineProject/common/saengineProject.js';
 import { EXPORTS_SCHEME } from './exportsEditorInput.js';
-import { IPartEntry, IPartSection, isPartEditor, isSectionActive, openPart, openPartSection, partGroups, partName, partResource, partSections, stateClass, stateLabel, stateText } from './projectParts.js';
+import { IPartEntry, IPartSection, isPartEditor, isSectionActive, nextOwnStep, openPart, openPartSection, partGroups, partName, partResource, partSections, stateClass, stateLabel, stateText } from './projectParts.js';
 import { ProjectOverviewInput } from './projectOverviewInput.js';
 import { unsavedSummary } from './versionsModel.js';
 import { IProjectVersionsService } from './versionsService.js';
@@ -502,7 +502,7 @@ export class ProjectNavigatorView extends ViewPane {
 		}
 		const developerMode = this.developerMode;
 		const elements: IObjectTreeElement<NavigatorNode>[] = [];
-		const next = nextStep(this.statusService.statuses);
+		const next = nextOwnStep(this.statusService.statuses);
 		const nextPart = next && this.projectService.parts[next.index];
 		const overview: IOverviewNode = { kind: 'overview', id: 'overview', next: nextPart ? localize('projectNavigator.next', "Next: {0}", partName(nextPart)) : undefined };
 		elements.push({ element: overview, collapsible: false });

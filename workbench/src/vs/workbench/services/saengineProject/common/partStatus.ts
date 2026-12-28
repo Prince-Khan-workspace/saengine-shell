@@ -1173,11 +1173,14 @@ function urgency(s: IPartStatus, before: boolean, analysed = false): number | un
  * foundations to check, failing members and foundations, the bill and report, then MEP. The
  * optional parts (soil report, MEP) count only once they fail, are stale or cannot be read.
  */
-export function nextStep(statuses: readonly IPartStatus[]): { readonly index: number; readonly status: IPartStatus } | undefined {
+export function nextStep(statuses: readonly IPartStatus[], shown: (part: string) => boolean = () => true): { readonly index: number; readonly status: IPartStatus } | undefined {
 	const fem = statuses.findIndex(s => s.part === 'fem');
 	const analysed = fem >= 0 && statuses[fem].state !== 'notStarted';
 	let best: { index: number; status: IPartStatus; rank: number } | undefined;
 	statuses.forEach((s, index) => {
+		if (!shown(s.part)) {
+			return;
+		}
 		const rank = urgency(s, fem < 0 || index < fem, analysed);
 		if (rank !== undefined && (!best || rank < best.rank)) {
 			best = { index, status: s, rank };
@@ -1187,7 +1190,7 @@ export function nextStep(statuses: readonly IPartStatus[]): { readonly index: nu
 		return undefined;
 	}
 	// A part waiting for another's input sends the engineer there, with its own hint.
-	const needed = best.status.needs ? statuses.findIndex(s => s.part === best!.status.needs) : -1;
+	const needed = best.status.needs ? statuses.findIndex(s => s.part === best!.status.needs && shown(s.part)) : -1;
 	if (needed >= 0) {
 		return { index: needed, status: { ...statuses[needed], hint: best.status.hint } };
 	}

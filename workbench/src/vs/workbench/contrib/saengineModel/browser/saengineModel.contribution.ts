@@ -4,23 +4,16 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { Codicon } from '../../../../base/common/codicons.js';
-import { Disposable } from '../../../../base/common/lifecycle.js';
 import { localize, localize2 } from '../../../../nls.js';
-import { IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
 import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js';
 import { ViewPaneContainer } from '../../../browser/parts/views/viewPaneContainer.js';
-import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
+import { registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { Extensions as ViewExtensions, IViewContainersRegistry, IViewsRegistry, ViewContainerLocation } from '../../../common/views.js';
-import { ISaengineProjectService } from '../../../services/saengineProject/common/saengineProject.js';
 import { ModelExplorerView } from './modelExplorerView.js';
 import { ModifierProblemsContribution } from './modifierProblemsContribution.js';
-import { ProjectCodeStiffnessContribution } from './projectCodeStiffness.js';
-import './propertiesView.js';
-
-/** True while a SAEngine project is open. */
-const ProjectOpenContext = new RawContextKey<boolean>('saengineProjectOpen', false, localize('saengineProjectOpen', "Whether a SAEngine project is open"));
+import { ProjectOpenContext } from './projectState.contribution.js';
 
 const VIEW_CONTAINER_ID = 'workbench.view.saengine.model';
 
@@ -78,25 +71,5 @@ if (viewContainers.get(PROJECT_VIEW_CONTAINER_ID)) {
 		}
 	});
 }
-
-/** Keeps `saengineProjectOpen` in step with the project service. */
-class ProjectOpenContextContribution extends Disposable implements IWorkbenchContribution {
-
-	static readonly ID = 'workbench.contrib.saengine.projectOpenContext';
-
-	constructor(
-		@ISaengineProjectService projectService: ISaengineProjectService,
-		@IContextKeyService contextKeyService: IContextKeyService,
-	) {
-		super();
-		const key = ProjectOpenContext.bindTo(contextKeyService);
-		key.set(!!projectService.project);
-		this._register(projectService.onDidChangeProject(project => key.set(!!project)));
-	}
-}
-
-registerWorkbenchContribution2(ProjectOpenContextContribution.ID, ProjectOpenContextContribution, WorkbenchPhase.BlockRestore);
-
-registerWorkbenchContribution2(ProjectCodeStiffnessContribution.ID, ProjectCodeStiffnessContribution, WorkbenchPhase.AfterRestored);
 
 registerWorkbenchContribution2(ModifierProblemsContribution.ID, ModifierProblemsContribution, WorkbenchPhase.AfterRestored);

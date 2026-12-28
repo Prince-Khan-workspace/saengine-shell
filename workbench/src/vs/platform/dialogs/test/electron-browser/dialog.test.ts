@@ -26,6 +26,7 @@ suite('Dialog', () => {
 		const productService: IProductService = {
 			_serviceBrand: undefined,
 			...product,
+			applicationName: 'code-oss',
 			copilotVersions: { runtime, sdk }
 		};
 		const { details, detailsToCopy } = createNativeAboutDialogDetails(productService, osProperties);
@@ -138,6 +139,19 @@ suite('Dialog', () => {
 			});
 		});
 	}
+
+	test('lists no Copilot for SAEngine and its separate programs', () => {
+		assert.deepStrictEqual(
+			['saengine', 'saengine-soil', 'code-oss'].map(applicationName => {
+				const about = createNativeAboutDialogDetails(
+					{ ...product, _serviceBrand: undefined, applicationName, copilotVersions: { runtime: '1.0.84', sdk: '0.1.23' } },
+					osProperties
+				);
+				return about.details.includes('@github/copilot') || about.detailsToCopy.includes('@github/copilot');
+			}),
+			[false, false, true]
+		);
+	});
 
 	test('preserves stable Copilot versions', () => {
 		assert.deepStrictEqual(

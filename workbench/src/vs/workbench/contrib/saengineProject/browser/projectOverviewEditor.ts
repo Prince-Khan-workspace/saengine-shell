@@ -23,14 +23,15 @@ import { IStorageService } from '../../../../platform/storage/common/storage.js'
 import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
 import { defaultButtonStyles } from '../../../../platform/theme/browser/defaultStyles.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
+import { ownsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { EditorPane } from '../../../browser/parts/editor/editorPane.js';
 import { IEditorOpenContext } from '../../../common/editor.js';
 import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { IPathService } from '../../../services/path/common/pathService.js';
-import { ISaenginePartStatusService, nextStep, openOptionalParts } from '../../../services/saengineProject/common/partStatus.js';
+import { ISaenginePartStatusService, openOptionalParts } from '../../../services/saengineProject/common/partStatus.js';
 import { IProjectPart, ISaengineProjectService, PROJECT_TYPES } from '../../../services/saengineProject/common/saengineProject.js';
-import { appendProjectPath, openPart, partGroups, partName, stateClass, stateLabel, stateText } from './projectParts.js';
+import { appendProjectPath, nextOwnStep, openPart, partGroups, partName, stateClass, stateLabel, stateText } from './projectParts.js';
 import { ProjectOverviewInput } from './projectOverviewInput.js';
 
 /**
@@ -116,7 +117,7 @@ export class ProjectOverviewEditor extends EditorPane {
 
 		const parts = this.projectService.parts;
 		const statuses = this.statusService.statuses;
-		const next = nextStep(statuses);
+		const next = nextOwnStep(statuses);
 		const nextPart = next && parts[next.index];
 		const nextBox = append(page, $('.next'));
 		if (next && nextPart) {
@@ -127,7 +128,7 @@ export class ProjectOverviewEditor extends EditorPane {
 			this.renderDisposables.add(button.onDidClick(() => this.open(nextPart)));
 		} else if (statuses.length) {
 			// Optional parts that were started but are not done are still open work: say which.
-			const open = openOptionalParts(statuses);
+			const open = openOptionalParts(statuses).filter(s => ownsPart(thisProgram, s.part));
 			const openParts = open.map(s => parts.find(p => p.id === s.part)).filter((p): p is IProjectPart => !!p);
 			append(nextBox, $(`span.next-icon${ThemeIcon.asCSSSelector(open.length ? Codicon.info : Codicon.check)}`));
 			append(nextBox, $('span.next-text', undefined, openParts.length

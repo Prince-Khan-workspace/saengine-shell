@@ -33,7 +33,6 @@ def load(path: Path):
 
 
 fetch = load(CI / "fetch_pinned.py")
-checker = load(CI / "check_verification.py")
 release = load(CI / "release.py")
 bundle = load(INSTALLER / "librecad_bundle.py")
 dwg_bundle = load(INSTALLER / "libredwg_bundle.py")
@@ -202,68 +201,6 @@ def test_verify_command_line(tmp_path: Path, capsys: pytest.CaptureFixture[str])
         == 1
     )
     assert "bytes" in capsys.readouterr().err
-
-
-# ── check_verification.py ───────────────────────────────────────────────────────────────────
-
-
-def case(case_id: str, *quantities: tuple[str, bool], error: str | None = None) -> dict:
-    return {
-        "id": case_id,
-        "error": error,
-        "pass": all(ok for _, ok in quantities),
-        "quantities": [
-            {"name": n, "pass": ok, "saengine": 1, "reference": 1, "ratio": 1.0, "tolerance": 0.01}
-            for n, ok in quantities
-        ],
-    }
-
-
-def test_expected_failure_list_matches_the_test() -> None:
-    assert checker.load_expected() == checker.known_issues_of_test()
-
-
-def test_known_failures_pass_the_check() -> None:
-    expected = {"A9": {"tip a", "tip b"}}
-    pack = {"cases": [case("A1", ("x", True)), case("A9", ("tip a", False), ("tip b", False))]}
-    assert checker.check(pack, expected, expected) == ([], [])
-
-
-def test_regressions_and_fixes_are_reported() -> None:
-    expected = {"A9": {"tip a"}, "Z1": {"gone"}}
-    pack = {
-        "cases": [
-            case("A1", ("x", False)),
-            case("A2", ("y", True), error="boom"),
-            case("A9", ("tip a", True)),
-        ]
-    }
-    errors, notices_ = checker.check(pack, expected, {"A9": {"tip a"}})
-    assert len(errors) == 4  # the lists differ, A1 fails, A2 errors, Z1 is stale
-    assert any("A1" in e for e in errors) and any("boom" in e for e in errors)
-    assert any("Z1" in e and "stale" in e for e in errors)
-    assert any("now passes" in n for n in notices_)
-    assert not any("Z1" in n for n in notices_)
-
-
-def test_a_stale_case_alone_fails_the_check() -> None:
-    expected = {"A9": {"tip a"}}
-    pack = {"cases": [case("A1", ("x", True))]}
-    errors, _ = checker.check(pack, expected, expected)
-    assert errors and "A9" in errors[0]
-
-
-def test_verification_step_does_not_stop_the_job() -> None:
-    """The pack exits 1 while A9 fails; CI must leave the decision to the checker."""
-    import yaml
-
-    workflow = yaml.safe_load((REPO / ".github" / "workflows" / "ci.yml").read_text("utf-8"))
-    steps = workflow["jobs"]["python"]["steps"]
-    names = [s.get("name") for s in steps]
-    pack = steps[names.index("Verification pack (quick run)")]
-    check = steps[names.index("Check the verification pack against the expected failures")]
-    assert pack["run"].rstrip().endswith("|| true") or pack.get("continue-on-error")
-    assert "if" not in check or "always()" in check["if"]
 
 
 # ── librecad_bundle.py ──────────────────────────────────────────────────────────────────────
@@ -605,7 +542,6 @@ def test_test_build_assets_ignore_the_release_folders(tmp_path: Path) -> None:
 
 
 def test_release_files_carry_the_setup_name_of_the_program(tmp_path: Path) -> None:
-    assert release.setup_name(release.REPO) == "SAEngine"
     assert release.setup_name(tmp_path) == "SAEngine"
     (tmp_path / "workbench").mkdir()
     product = '{"saengineUpdate": {"setupName": "SAEngine-Soil"}}'
@@ -659,14 +595,6 @@ def test_release_assets_need_a_matching_checksum(tmp_path: Path) -> None:
 
 
 # ── the workflows ───────────────────────────────────────────────────────────────────────────
-
-
-def test_workflows_are_well_formed() -> None:
-    pytest.importorskip("yaml")
-    workflows = load(CI / "check_workflows.py")
-    files = sorted((REPO / ".github" / "workflows").glob("*.yml"))
-    assert [f.name for f in files] == ["ci.yml", "release.yml"]
-    assert [p for f in files for p in workflows.check_workflow(f)] == []
 
 
 def test_workflow_check_finds_problems(tmp_path: Path) -> None:

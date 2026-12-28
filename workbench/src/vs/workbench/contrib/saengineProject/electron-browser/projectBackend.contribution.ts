@@ -181,7 +181,7 @@ CommandsRegistry.registerCommand(VERSIONS_RESTORE_COMMAND, async (accessor, raw:
 	const args = bag(raw);
 	const parts = Array.isArray(args.parts) ? args.parts.filter(p => typeof p === 'string') : undefined;
 	const program = programOf(accessor.get(IProductService));
-	if (program && (!parts || restorableParts(parts, program).length < parts.length)) {
+	if (program && (!parts?.length || restorableParts(parts, program).length < parts.length)) {
 		throw new Error(localize('versions.foreignParts', "{0} restores only the parts it owns.", program.name));
 	}
 	return orThrow(await call(accessor, 'versions/restore', {
@@ -190,6 +190,8 @@ CommandsRegistry.registerCommand(VERSIONS_RESTORE_COMMAND, async (accessor, raw:
 		parts,
 		author: author(accessor, args),
 		commit: args.commit !== false,
+		// The engine refuses the others too: it writes the files of a restore itself.
+		...(program ? { ownParts: program.parts } : {}),
 	}));
 });
 

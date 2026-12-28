@@ -23,18 +23,19 @@ import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
 import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js';
+import { thisProgram } from '../../../../platform/saengine/common/program.js';
 import { IViewPaneOptions, ViewPane } from '../../../browser/parts/views/viewPane.js';
 import { ViewPaneContainer } from '../../../browser/parts/views/viewPaneContainer.js';
 import { EditorPane } from '../../../browser/parts/editor/editorPane.js';
 import { Extensions as ViewExtensions, IViewContainersRegistry, IViewDescriptorService, IViewsRegistry, ViewContainerLocation } from '../../../common/views.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { ISaengineModelSelectionService } from '../../../services/saengineProject/common/modelSelection.js';
-import { ISaenginePartStatusService, nextStep } from '../../../services/saengineProject/common/partStatus.js';
+import { ISaenginePartStatusService } from '../../../services/saengineProject/common/partStatus.js';
 import { projectStages, stageStateLabel } from '../../../services/saengineProject/common/projectStages.js';
 import { ISaengineProject, ISaengineProjectService, PROJECT_TYPES } from '../../../services/saengineProject/common/saengineProject.js';
 import { IViewsService } from '../../../services/views/common/viewsService.js';
 import { appendPropertyHeading, appendPropertyNote, appendPropertyRow } from '../../saengineProject/browser/editorFrame.js';
-import { openPart, partName, stateText } from '../../saengineProject/browser/projectParts.js';
+import { nextOwnStep, openPart, partName, stateText } from '../../saengineProject/browser/projectParts.js';
 import { frameOfContainer } from '../../saengineProject/browser/modelLayoutModel.js';
 import { dockStyleClasses, IPropertiesDockFrame, ISaenginePropertiesDockService, PROPERTIES_VIEW_CONTAINER_ID, PROPERTIES_VIEW_ID } from '../../saengineProject/browser/propertiesDock.js';
 import { propertySheet } from './modelData.js';
@@ -174,7 +175,7 @@ export class PropertiesView extends ViewPane {
 		const type = PROJECT_TYPES.find(t => t.type === project.type)?.label ?? project.type;
 		appendPropertyHeading(content, project.name, type);
 		const statuses = this.statusService.statuses;
-		const next = nextStep(statuses);
+		const next = nextOwnStep(statuses);
 		const part = next && this.projectService.parts.find(p => p.id === next.status.part);
 		if (next && part) {
 			append(content, $('.sa-props-section', undefined, localize('properties.next', "Next step")));
@@ -186,12 +187,16 @@ export class PropertiesView extends ViewPane {
 				editorService: this.editorService, fileService: this.fileService, openerService: this.openerService, commandService: this.commandService,
 			}), this.fallbackStore);
 		}
-		const stages = projectStages(statuses);
+		// The stages are those of the whole project: a separate program shows its own part only.
+		const stages = thisProgram ? [] : projectStages(statuses);
 		if (stages.length) {
 			append(content, $('.sa-props-section', undefined, localize('properties.stages', "Stages")));
 			for (const stage of stages) {
 				appendPropertyRow(content, stage.label, stageStateLabel(stage.state), stage.state === 'failed');
 			}
+		}
+		if (thisProgram) {
+			return;
 		}
 		appendPropertyNote(content, localize('properties.selectHint', "Select a member, a storey or a grid line in the model view, the Tables or the Model Explorer to see its properties here."));
 	}

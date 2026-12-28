@@ -14,7 +14,7 @@ import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import { ISaengineProgram, ownsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { IPartSectionOptions } from '../../../services/saengineProject/common/partSections.js';
-import { IPartStatus, PartState } from '../../../services/saengineProject/common/partStatus.js';
+import { IPartStatus, nextStep, PartState } from '../../../services/saengineProject/common/partStatus.js';
 import { IProjectPart, ISaengineProject, partName } from '../../../services/saengineProject/common/saengineProject.js';
 import { ExportsEditorInput, EXPORTS_SCHEME } from './exportsEditorInput.js';
 import { PlaceholderEditorInput } from './placeholderEditorInput.js';
@@ -48,9 +48,12 @@ const GROUPS: readonly { readonly id: string; readonly label: () => string; read
 	{ id: 'outputs', label: () => localize('partGroup.outputs', "Outputs"), parts: ['boq', 'exports'] },
 ];
 
-/** The groups of `parts` (a project's parts, in workflow order); a part outside every group gets its own. */
-export function partGroups(parts: readonly IProjectPart[]): IPartGroup[] {
-	const entries = parts.map((part, index) => ({ number: index + 1, part, name: partName(part) }));
+/**
+ * The groups of `parts` (a project's parts, in workflow order); a part outside every group gets its own.
+ * A separate program shows only the parts it owns, under their numbers in the project.
+ */
+export function partGroups(parts: readonly IProjectPart[], program: ISaengineProgram | null | undefined = thisProgram): IPartGroup[] {
+	const entries = parts.map((part, index) => ({ number: index + 1, part, name: partName(part) })).filter(entry => ownsPart(program, entry.part.id));
 	const groups: IPartGroup[] = GROUPS.map(group => ({
 		id: group.id,
 		label: group.label(),
@@ -62,6 +65,11 @@ export function partGroups(parts: readonly IProjectPart[]): IPartGroup[] {
 		}
 	}
 	return groups.filter(group => group.parts.length);
+}
+
+/** The next step in the parts this program owns. */
+export function nextOwnStep(statuses: readonly IPartStatus[], program: ISaengineProgram | null | undefined = thisProgram): ReturnType<typeof nextStep> {
+	return nextStep(statuses, part => ownsPart(program, part));
 }
 
 /**

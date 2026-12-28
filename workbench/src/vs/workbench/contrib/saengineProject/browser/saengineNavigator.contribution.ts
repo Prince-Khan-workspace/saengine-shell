@@ -22,7 +22,7 @@ import { IFileService } from '../../../../platform/files/common/files.js';
 import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
-import { thisProgram } from '../../../../platform/saengine/common/program.js';
+import { ownsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js';
 import { EditorPaneDescriptor, IEditorPaneRegistry } from '../../../browser/editor.js';
@@ -35,7 +35,7 @@ import { IEditorService } from '../../../services/editor/common/editorService.js
 import { IWorkbenchLayoutService, Parts } from '../../../services/layout/browser/layoutService.js';
 import { ILifecycleService, LifecyclePhase } from '../../../services/lifecycle/common/lifecycle.js';
 import { IPaneCompositePartService } from '../../../services/panecomposite/browser/panecomposite.js';
-import { ISaengineProject, ISaengineProjectService, partById } from '../../../services/saengineProject/common/saengineProject.js';
+import { ISaengineProject, ISaengineProjectService, partById, PROJECT_PARTS } from '../../../services/saengineProject/common/saengineProject.js';
 import { IWorkspaceContextService } from '../../../../platform/workspace/common/workspace.js';
 import { SHOW_MODEL_VIEW_COMMAND } from './modelView.js';
 import { PAGE_PARTS, PlaceholderEditor, placeholderPartOf } from './placeholderEditor.js';
@@ -255,9 +255,12 @@ registerAction2(class extends Action2 {
 
 /**
  * Ctrl+1…9 open parts 1 to 9 (G19). They replace the editor-group shortcuts outside developer
- * mode, where SAEngine has one editor group.
+ * mode, where SAEngine has one editor group. A separate program has them for its own parts.
  */
 for (let number = 1; number <= 9; number++) {
+	if (!ownsPart(thisProgram, PROJECT_PARTS[number - 1].id)) {
+		continue;
+	}
 	registerAction2(class extends Action2 {
 		constructor() {
 			super({
@@ -290,31 +293,33 @@ for (let number = 1; number <= 9; number++) {
 	});
 }
 
-registerAction2(class extends Action2 {
-	constructor() {
-		super({
-			id: 'saengine.project.openSettings',
-			title: localize2('saengine.openProjectSettings', "Project Settings"),
-			category,
-			f1: true,
-			precondition: projectOpen,
-			menu: { id: projectMenu, group: '1_project', order: 2 },
-		});
-	}
-
-	override async run(accessor: ServicesAccessor): Promise<void> {
-		const project = accessor.get(ISaengineProjectService).project;
-		const part = partById('settings');
-		if (project && part) {
-			await openPart(project, part, {
-				editorService: accessor.get(IEditorService),
-				fileService: accessor.get(IFileService),
-				openerService: accessor.get(IOpenerService),
-				commandService: accessor.get(ICommandService),
+if (ownsPart(thisProgram, 'settings')) {
+	registerAction2(class extends Action2 {
+		constructor() {
+			super({
+				id: 'saengine.project.openSettings',
+				title: localize2('saengine.openProjectSettings', "Project Settings"),
+				category,
+				f1: true,
+				precondition: projectOpen,
+				menu: { id: projectMenu, group: '1_project', order: 2 },
 			});
 		}
-	}
-});
+
+		override async run(accessor: ServicesAccessor): Promise<void> {
+			const project = accessor.get(ISaengineProjectService).project;
+			const part = partById('settings');
+			if (project && part) {
+				await openPart(project, part, {
+					editorService: accessor.get(IEditorService),
+					fileService: accessor.get(IFileService),
+					openerService: accessor.get(IOpenerService),
+					commandService: accessor.get(ICommandService),
+				});
+			}
+		}
+	});
+}
 
 registerAction2(class extends Action2 {
 	constructor() {

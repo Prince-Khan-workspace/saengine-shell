@@ -26,8 +26,8 @@ export function createNativeAboutDialogDetails(productService: IProductService, 
 	const copilotSdkVersion = formatCopilotVersion(productService.copilotVersions?.sdk);
 
 	const getDetails = (useAgo: boolean): string => {
-		// SAEngine (N-G10): the engineering app ships no Copilot, so About does not list it.
-		if (!productService.copilotVersions || productService.applicationName === 'saengine') {
+		// SAEngine (N-G10): the engineering programs ship no Copilot, so About does not list it.
+		if (!productService.copilotVersions || /^saengine(-|$)/.test(productService.applicationName)) {
 			return localize({ key: 'aboutDetailNoCopilot', comment: ['Electron, Chromium, Node.js and V8 are product names that need no translation'] },
 				"Version: {0}\nCommit: {1}\nDate: {2}\nElectron: {3}\nElectronBuildId: {4}\nChromium: {5}\nNode.js: {6}\nV8: {7}\nOS: {8}",
 				version,
