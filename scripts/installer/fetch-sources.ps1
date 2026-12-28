@@ -23,6 +23,10 @@
     and must pin the bundle's LibreDWG version. An entry whose sha256 is null is not pinned yet:
     it is refused unless -AllowUnpinned is given; then it is downloaded, its hash is printed (pin
     it) and recorded in README.txt.
+
+    In the tree of one program of the suite (program.json at its root) only what that program ships
+    is collected: the Python packages in -SitePackages, and web-ifc when it has the FEM viewer.
+    When that is nothing, no folder is made.
 #>
 [CmdletBinding()]
 param(
@@ -31,6 +35,7 @@ param(
     [Parameter(Mandatory = $true)][string]$OutDir,
     [string]$LibreCADManifest,
     [string]$LibreDWGManifest,
+    [string]$SitePackages,
     [switch]$AllowUnpinned
 )
 
@@ -41,12 +46,25 @@ Set-StrictMode -Version Latest
 
 $manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'copyleft-sources.json') -Raw | ConvertFrom-Json
 $constraints = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'constraints.txt')
-$webIfc = Get-Content -LiteralPath (Join-Path $RepoRoot 'packages\fem-viewer\node_modules\web-ifc\package.json') -Raw | ConvertFrom-Json
+$programFile = Join-Path $RepoRoot 'program.json'
+$program = $null
+if (Test-Path -LiteralPath $programFile) { $program = Get-Content -LiteralPath $programFile -Raw | ConvertFrom-Json }
 
 # What actually ships, by name.
-$shipped = @{ 'web-ifc' = $webIfc.version }
-foreach ($line in $constraints) {
-    if ($line -match '^([A-Za-z0-9_.\-]+)==(\S+)$') { $shipped[$Matches[1].ToLowerInvariant()] = $Matches[2] }
+$shipped = @{}
+if (-not $program -or $program.viewers -contains 'fem-viewer') {
+    $webIfc = Get-Content -LiteralPath (Join-Path $RepoRoot 'packages\fem-viewer\node_modules\web-ifc\package.json') -Raw | ConvertFrom-Json
+    $shipped['web-ifc'] = $webIfc.version
+}
+if ($program) {
+    if (-not $SitePackages) { throw '-SitePackages is needed for a program: it says which packages ship.' }
+    foreach ($info in Get-ChildItem -LiteralPath $SitePackages -Directory -Filter '*.dist-info') {
+        if ($info.Name -match '^(.+)-([^-]+)\.dist-info$') { $shipped[$Matches[1].ToLowerInvariant()] = $Matches[2] }
+    }
+} else {
+    foreach ($line in $constraints) {
+        if ($line -match '^([A-Za-z0-9_.\-]+)==(\S+)$') { $shipped[$Matches[1].ToLowerInvariant()] = $Matches[2] }
+    }
 }
 # Optional components: what the build bundled, from their bundle manifests.
 $components = @{}
@@ -75,17 +93,27 @@ $unpinned = @()
 
 $null = New-Item -ItemType Directory -Path $CacheDir -Force
 if (Test-Path -LiteralPath $OutDir) { Remove-Item -LiteralPath $OutDir -Recurse -Force }
+$sources = @($manifest.sources)
+$programName = 'SAEngine'
+if ($program) {
+    $programName = $program.name
+    $sources = @($sources | Where-Object { $_.PSObject.Properties.Name -notcontains 'component' -and $shipped.ContainsKey($_.name.ToLowerInvariant()) })
+    if ($sources.Count -eq 0) {
+        Write-Host "$programName ships none of the components in copyleft-sources.json."
+        return
+    }
+}
 $null = New-Item -ItemType Directory -Path $OutDir -Force
 
 $lines = @(
-    'Source code of the copyleft components in the SAEngine installer',
+    "Source code of the copyleft components in the $programName installer",
     '',
-    'The SAEngine installer ships these components as compiled binaries. These are the upstream',
+    "The $programName installer ships these components as compiled binaries. These are the upstream",
     'source archives of exactly those versions, published next to the setup as the licences require.',
     'SAEngine''s own source: see THIRD_PARTY_NOTICES.txt in the installation folder.',
     ''
 )
-foreach ($source in $manifest.sources) {
+foreach ($source in $sources) {
     $properties = $source.PSObject.Properties.Name
     if ($properties -contains 'component') {
         if (-not $components.ContainsKey($source.component)) { continue }

@@ -22,6 +22,10 @@
        (scripts\installer\smoke-app.mjs).
     4. Uninstalls silently and checks the folder is gone (unless -KeepInstall).
 
+    In the tree of one program of the suite (program.json at its root) it tests that program's
+    setup: the modules program.json lists, the server's answer, and the window, without the
+    analysis, the viewer and the command line shim that the program does not ship.
+
     The script deletes only its own work folder (-WorkDir, marked by a .saengine-smoke file it
     writes there) and the install folder when that lies inside the work folder. It refuses to
     clean a folder it did not create, and to install into a non-empty folder outside it.
@@ -76,6 +80,11 @@ foreach ($name in 'SAENGINE_LIBREDWG', 'SAENGINE_ENERGYPLUS', 'SAENGINE_DATA', '
 # The names of the program under test.
 $product = Get-Content (Join-Path $repoRoot 'workbench\product.json') -Raw | ConvertFrom-Json
 $exeName = "$($product.nameShort).exe"
+$programFile = Join-Path $repoRoot 'program.json'
+$program = $null
+if (Test-Path -LiteralPath $programFile) { $program = Get-Content -LiteralPath $programFile -Raw -Encoding UTF8 | ConvertFrom-Json }
+$binFiles = @("bin\$($product.applicationName).cmd")
+if (-not $program -or (Test-Path -LiteralPath (Join-Path $repoRoot 'python\src\saengine\cli'))) { $binFiles += "bin\$($product.applicationName)-app.cmd" }
 
 if (-not $Setup) {
     $latest = Get-ChildItem -Path (Join-Path $repoRoot 'dist') -Filter "$($product.saengineUpdate.setupName)-x64-user-setup-*.exe" -ErrorAction SilentlyContinue |
@@ -132,8 +141,7 @@ Measure-Step 'silent install' {
         '/MERGETASKS="!runcode,!addtopath,!associatewithfiles,!desktopicon"', "/LOG=`"$(Join-Path $smokeRoot 'setup.log')`"")
     $process = Start-Process -FilePath $Setup -ArgumentList $arguments -Wait -PassThru
     if ($process.ExitCode -ne 0) { throw "The setup exited with $($process.ExitCode); see $smokeRoot\setup.log." }
-    foreach ($file in @($exeName, 'resources\app\out\main.js', 'resources\python\python.exe', 'THIRD_PARTY_NOTICES.txt', 'LICENSE.txt',
-            "bin\$($product.applicationName).cmd", "bin\$($product.applicationName)-app.cmd")) {
+    foreach ($file in @($exeName, 'resources\app\out\main.js', 'resources\python\python.exe', 'THIRD_PARTY_NOTICES.txt', 'LICENSE.txt') + $binFiles) {
         if (-not (Test-Path (Join-Path $InstallDir $file))) { throw "The installation lacks $file." }
     }
     # LibreCAD, when this build bundles it: the program, its Qt platform plug-in and its licences.
@@ -244,7 +252,9 @@ $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and $_ -notlike "$repoRoo
 try {
     Measure-Step 'bundled Python: backend imports, JSON-RPC, analysis' {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'smoke_model.py') -Destination $smokeRoot
-        Invoke-Native $python @('-B', (Join-Path $smokeRoot 'smoke_model.py'), '--work', $project) 'smoke_model.py' $smokeRoot
+        $modelArgs = @('-B', (Join-Path $smokeRoot 'smoke_model.py'), '--work', $project)
+        if ($program) { $modelArgs += @('--program', $programFile) }
+        Invoke-Native $python $modelArgs 'smoke_model.py' $smokeRoot
     }
 } finally {
     $env:PATH = $savedPath
@@ -258,7 +268,9 @@ Measure-Step 'installed app: workbench, FEM viewer bundle, Check Python Runtime'
         '--skip-welcome', '--skip-release-notes', '--disable-workspace-trust', "--remote-debugging-port=$DebugPort")
     $app = Start-Process -FilePath $exe -ArgumentList $appArgs -PassThru
     try {
-        Invoke-Native 'node' @((Join-Path $PSScriptRoot 'smoke-app.mjs'), "$DebugPort", $InstallDir) 'smoke-app.mjs' $workbench
+        $driverArgs = @((Join-Path $PSScriptRoot 'smoke-app.mjs'), "$DebugPort", $InstallDir)
+        if ($program -and $program.viewers -notcontains 'fem-viewer') { $driverArgs += '--no-viewer' }
+        Invoke-Native 'node' $driverArgs 'smoke-app.mjs' $workbench
     } finally {
         Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -eq $exe } |
             ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }

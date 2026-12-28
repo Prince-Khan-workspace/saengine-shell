@@ -6,6 +6,9 @@ ship:  python -I write_notices.py --out THIRD_PARTY_NOTICES.txt --version 0.0.25
 Licence data comes from each distribution's own metadata (importlib.metadata): the SPDX
 License-Expression when present, else the License field, else the trove classifiers, followed by
 the full text of every licence file the distribution ships.
+
+With --tree (a program's tree, scripts/split/assemble.py) the header names that program, the
+commits its files come from, and only what it ships.
 """
 
 from __future__ import annotations
@@ -59,24 +62,148 @@ Copyleft components shipped as binaries, and where their source is:
   replace with modified versions.
 
 Other licence terms to note:
+"""
+
+#: Licence terms worth a note, by the distribution they are about. The single app ships them all.
+NOTES = {
+    "openseespy": """\
   - OpenSeesPy (openseespy, openseespywin) is free for research, education and internal use;
     its licence requires a separate licence for commercial redistribution. See its text below.
+""",
+    "cytriangle": """\
   - cytriangle contains Triangle by Jonathan Richard Shewchuk, whose licence permits
     distribution as part of a commercial system only by direct arrangement with the author.
+""",
+    "opensees-studio": """\
   - SAEngine and opensees-studio are AGPL-3.0; see the source offer above.
+""",
+    "wntr": """\
   - wntr (Revised BSD, Sandia / NTESS) ships the EPANET 2.2 libraries (MIT) for the plumbing
     hydraulics; their notices are in wntr's licence text below. Neither is copyleft.
+""",
+    "pyproj": """\
   - pyproj (MIT; the site map's coordinate systems) ships PROJ 9.8 (MIT, its text is in
     pyproj's licence files below) and, in pyproj.libs, the DLLs PROJ needs: SQLite (public
     domain), libcurl (curl licence, MIT-style), libtiff (libtiff licence, BSD-style), libjpeg
     (IJG licence), liblzma (0BSD / public domain), zlib (zlib licence) and the Microsoft Visual
     C++ runtime msvcp140 (redistributable under the Visual Studio licence). None is copyleft.
     certifi (MPL-2.0) ships unmodified as a separate package; its source is on PyPI.
+""",
+    "freecad-profiles": """\
   - FreeCAD's profile table (LGPL-2.1-or-later, the FreeCAD contributors) ships unmodified as
     data of the SAEngine backend; see "FreeCAD profile table" below.
+""",
+}
+HEADER += "".join(NOTES.values()) + "\n{rule}\n"
 
+#: The same for one program of the suite (--tree): only what it ships.
+PROGRAM_HEADER = """\
+{name} {version} - third-party notices
 {rule}
+
+{name} is free software: you can redistribute it and/or modify it under the terms of the GNU
+Affero General Public License version 3 (AGPL-3.0-only). The full licence is in LICENSE.txt next
+to this file.
+
+Source code offer (AGPL-3.0 section 6 and 13): the complete corresponding source of this build,
+including the build scripts that produced it, is available at
+    {source}
+({commits}). In a checkout of it
+    python scripts/split/assemble.py --program {id} --out <folder> --commit <commit>
+puts together the files this program was built from. The same source is available from the
+SAEngine contributors on request.
+
+The third-party software here:
+
+{groups}
+
 """
+GROUP_WORKBENCH = """\
+The Code - OSS workbench (MIT, Copyright Microsoft Corporation) and its Node.js
+   dependencies: see resources/app/LICENSE.txt and resources/app/ThirdPartyNotices.txt."""
+GROUP_ELECTRON = """\
+Electron: its licence is under "Electron" below. Chromium: see LICENSES.chromium.html."""
+GROUP_COPILOT = """\
+The GitHub Copilot SDK, one of those Node.js packages: its licence is under "GitHub Copilot SDK"
+   below, as the package has no licence file."""
+GROUP_VIEWERS = """\
+The SAEngine viewer bundles in resources/app/node_modules.asar ({viewers}):
+   see "Bundled JavaScript, WebAssembly and fonts" below."""
+GROUP_PYTHON = """\
+A self-contained CPython {python} with the SAEngine backend, in {folder}. Its
+   packages are listed under "Bundled Python packages" below, with their licence texts."""
+PROGRAM_COPYLEFT = """\
+Copyleft components shipped as binaries, and where their source is:
+{components}{archives}\
+  Written offer: for at least three years after the SAEngine contributors distribute this
+  version, they will give any third party, on request (open an issue at {source}/issues),
+  a complete machine-readable copy of the corresponding source code of these components, for
+  a charge no more than the cost of physically performing that distribution.
+  They are shipped unmodified as separate files, which you may replace with modified versions.
+
+"""
+PROGRAM_ARCHIVES = """\
+  The source archives of exactly these versions, but not of GEOS, are published from the same
+  place as this program's setup, in the folder {sources_name} (see README.txt in it).
+"""
+
+MIT = """\
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+"""
+#: Electron's own LICENSE. The build of the app leaves the file out, so its text is here.
+ELECTRON = f"""\
+Electron (https://github.com/electron/electron)
+{RULE}
+
+Copyright (c) Electron contributors
+Copyright (c) 2013-2020 GitHub Inc.
+
+{MIT}
+{RULE}
+
+"""
+COPILOT_SDK = "@github/copilot-sdk"
+COPILOT = """\
+GitHub Copilot SDK {version} (@github/copilot-sdk and @github/copilot-sdk-win32-x64)
+{rule}
+
+Home: https://github.com/github/copilot-sdk
+
+Copyright GitHub, Inc.
+
+{mit}
+{rule}
+
+"""
+
+#: The single app's fonts section also names the report's fonts, which a program may not have.
+PROGRAM_FONT = """\
+Saira (the SAEngine brand typeface)
+{rule}
+
+Saira 1.101, Copyright 2020 The Saira Project Authors (https://github.com/Omnibus-Type/Saira),
+under the SIL Open Font License 1.1 (OFL-1.1), unmodified, for the window's own texts. The
+licence text follows.
+
+"""
+FONT_LICENSE = "workbench/src/vs/workbench/contrib/saengineProject/browser/media/fonts/OFL.txt"
 
 #: The brand typeface (workbench/resources/brand/README.md).
 SAIRA = """\
@@ -307,6 +434,104 @@ def copyleft_lines(
         f"  - {s['name']} {s['version']}: {s['license']}; upstream source {s['url']}\n"
         for s in shipped_sources(sources, librecad, libredwg)
     )
+
+
+def geos_line() -> str:
+    """GEOS (LGPL), which shapely's wheel ships as DLLs of its own."""
+    try:
+        import shapely
+    except ImportError:
+        return ""
+    version = ".".join(map(str, shapely.geos_version))
+    return (
+        f"  - GEOS {version} (geos*.dll in shapely.libs, from the shapely package): "
+        "LGPL-2.1-or-later;\n    upstream source "
+        f"https://download.osgeo.org/geos/geos-{version}.tar.bz2\n"
+    )
+
+
+def source_commits(split: dict) -> str:
+    """``commit <id>``, or each part's commit when a program is put together from several."""
+    commits = split["commits"]
+    text = (
+        f"commit {split['source']['commit']}"
+        if len(set(commits.values())) == 1
+        else "commits " + ", ".join(f"{part} {commit}" for part, commit in commits.items())
+    )
+    return text + (", with uncommitted changes" if split["source"]["modified"] else "")
+
+
+def copilot_sdk(tree: Path) -> str:
+    """The version of the Copilot SDK in the program's window; "" when it has none."""
+    package = tree / "workbench/package.json"
+    if not package.is_file():
+        return ""
+    return json.loads(package.read_text(encoding="utf-8"))["dependencies"].get(COPILOT_SDK, "")
+
+
+def program_window_section(tree: Path) -> list[str]:
+    """The licences of parts of a program's window that no other file of the installation has."""
+    if not json.loads((tree / "program.json").read_text(encoding="utf-8")).get("product"):
+        return []  # an engine for another program's window
+    version = copilot_sdk(tree)
+    return [ELECTRON] + ([COPILOT.format(version=version, rule=RULE, mit=MIT)] if version else [])
+
+
+def program_header(
+    tree: Path, version: str, python: str, dists: set[str], manifest: Path | None, sources_name: str
+) -> str:
+    """The header for the program whose tree this is."""
+    definition = json.loads((tree / "program.json").read_text(encoding="utf-8"))
+    split = json.loads((tree / "split.json").read_text(encoding="utf-8"))
+    source = split["source"]["repository"]
+    viewers = definition.get("viewers", [])
+    screens = bool(definition.get("product"))  # without: an engine for another program's window
+    groups = [GROUP_WORKBENCH, GROUP_ELECTRON] if screens else []
+    if screens and copilot_sdk(tree):
+        groups.append(GROUP_COPILOT)
+    if viewers:
+        groups.append(GROUP_VIEWERS.format(viewers=", ".join(f"@saengine/{v}" for v in viewers)))
+    groups.append(
+        GROUP_PYTHON.format(
+            python=python, folder="resources/python" if screens else "the folder python"
+        )
+    )
+    text = PROGRAM_HEADER.format(
+        name=definition["name"],
+        id=definition["id"],
+        version=version,
+        rule=RULE,
+        source=source,
+        commits=source_commits(split),
+        groups="\n".join(f"{i}. {group}" for i, group in enumerate(groups, 1)),
+    )
+    shipped = dists | ({"web-ifc"} if "fem-viewer" in viewers else set())
+    entries = json.loads(manifest.read_text(encoding="utf-8"))["sources"] if manifest else []
+    archived = [s for s in shipped_sources(entries, None) if s["name"].lower() in shipped]
+    components = "".join(
+        f"  - {s['name']} {s['version']}: {s['license']}; upstream source {s['url']}\n"
+        for s in archived
+    )
+    if components := components + (geos_line() if "shapely" in dists else ""):
+        text += PROGRAM_COPYLEFT.format(
+            components=components,
+            archives=PROGRAM_ARCHIVES.format(sources_name=sources_name) if archived else "",
+            source=source,
+        )
+    if (tree / "python/src/saengine/importers").is_dir():
+        dists = dists | {"freecad-profiles"}
+    if notes := "".join(note for name, note in NOTES.items() if name in dists):
+        text += f"Other licence terms to note:\n{notes}\n"
+    return f"{text}{RULE}\n\n"
+
+
+def program_font_section(tree: Path) -> list[str]:
+    """The typeface of a program's window; fonts_section() finds only the backend's."""
+    licence = tree / FONT_LICENSE
+    if not licence.is_file():
+        return []
+    text = licence.read_text(encoding="utf-8", errors="replace").rstrip()
+    return [PROGRAM_FONT.format(rule=RULE), f"[{licence.name}]\n{text}\n\n{RULE}\n\n"]
 
 
 def librecad_section(folder: Path, bundle: dict, sources_name: str) -> list[str]:
@@ -549,6 +774,9 @@ def main() -> int:
         type=Path,
         help="resources/libredwg, when the installer bundles LibreDWG (its SAENGINE-BUNDLE.json)",
     )
+    parser.add_argument(
+        "--tree", type=Path, help="the assembled tree, for a program of the suite (program.json)"
+    )
     args = parser.parse_args()
     librecad = librecad_bundle(args.librecad)
     libredwg = librecad_bundle(args.libredwg)
@@ -571,6 +799,10 @@ def main() -> int:
             copyleft=copyleft_lines(args.copyleft_sources, librecad, libredwg),
             sources_name=args.sources_name,
         )
+        if args.tree is None
+        else program_header(
+            args.tree, args.version, python, set(dists), args.copyleft_sources, args.sources_name
+        )
     ]
     energyplus = args.energyplus / "LICENSE.txt" if args.energyplus else None
     if energyplus is not None and energyplus.is_file():
@@ -581,8 +813,10 @@ def main() -> int:
         out.extend(librecad_section(args.librecad, librecad, args.sources_name))
     if libredwg is not None:
         out.extend(libredwg_section(args.libredwg, libredwg, args.sources_name))
+    if args.tree is not None:
+        out.extend(program_window_section(args.tree))
     out.extend(freecad_section())
-    out.extend(fonts_section())
+    out.extend(fonts_section() or (program_font_section(args.tree) if args.tree else []))
     js_out, js_count = js_section(args.js_package)
     out.extend(js_out)
     out.append("Bundled Python packages\n\n")

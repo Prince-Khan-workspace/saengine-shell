@@ -1451,7 +1451,7 @@ Root: {#EnvironmentRootKey}; Subkey: "Software\Microsoft\Windows\CurrentVersion\
 
 // SAEngine: messages of the SAEngine tasks and file types (all languages).
 [CustomMessages]
-SAEngineAddToPath=Add the saengine command to PATH (requires shell restart)
+SAEngineAddToPath=Add the {#ApplicationName} command to PATH (requires shell restart)
 SAEngineTypeFull=Full installation (all programs)
 SAEngineTypeCompact=Compact installation (SAEngine only)
 SAEngineTypeCustom=Custom installation

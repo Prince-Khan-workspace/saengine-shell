@@ -9,6 +9,10 @@ It imports every backend module, derives the one-bay model of python/tests/test_
 workbench's solver service does), runs every case through
 `python -m opensees_studio.run` exactly as the workbench does, and checks that the
 1.2D + 1.6L + 0.5Lr base reaction balances the applied gravity load. Exit code 0 on success.
+
+With --program <program.json> it tests the smaller Python of one program of the suite instead: the
+modules that file lists (python.modules), and with --work, for a program whose window talks to
+saengine.rpc, that the server answers saengine/info.
 """
 
 from __future__ import annotations
@@ -55,8 +59,8 @@ HEADLESS_MODULES = [
 GUI_MODULES = ["PySide6", "pyvista", "vtk"]
 
 
-def check_imports() -> None:
-    for name in HEADLESS_MODULES:
+def check_imports(modules: list[str]) -> None:
+    for name in modules:
         start = time.perf_counter()
         importlib.import_module(name)
         print(f"import {name}: ok ({time.perf_counter() - start:.2f} s)")
@@ -72,15 +76,15 @@ def check_imports() -> None:
 SHADOW = 'raise ImportError("shadow numpy from {where} was imported instead of the bundle")\n'
 ISOLATION_PROBE = """\
 import sys
-import numpy, saengine.rpc.server, opensees_studio.run
+import {modules}
 prefix = sys.prefix.lower()
 foreign = [p for p in sys.path if p and not p.lower().startswith(prefix)]
-assert not foreign, f"sys.path entries outside the bundle: {foreign}"
+assert not foreign, "sys.path entries outside the bundle: " + str(foreign)
 print("isolated: sys.path =", len(sys.path), "entries inside", sys.prefix)
 """
 
 
-def check_isolation(scratch: Path) -> None:
+def check_isolation(scratch: Path, modules: list[str]) -> None:
     """The bundle must ignore the user's Python settings, the way the workbench starts it.
 
     The workbench runs python.exe without -I and passes its environment on. Start it the same
@@ -108,7 +112,7 @@ def check_isolation(scratch: Path) -> None:
     env["PYTHONUSERBASE"] = str(scratch / "user" / "Python")
     env.pop("PYTHONNOUSERSITE", None)
     result = subprocess.run(
-        [sys.executable, "-B", "-c", ISOLATION_PROBE],
+        [sys.executable, "-B", "-c", ISOLATION_PROBE.format(modules=", ".join(modules))],
         check=False,
         env=env,
         cwd=scratch,
@@ -337,6 +341,14 @@ def run_analysis(work: Path) -> None:
         raise SystemExit("the base reaction does not balance the applied load")
 
 
+def check_server() -> None:
+    rpc = RpcClient()
+    try:
+        print(f"saengine.rpc saengine/info: {rpc.request('saengine/info', {})}")
+    finally:
+        rpc.close()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--work", type=Path, help="empty folder for the test project")
@@ -344,19 +356,31 @@ def main() -> int:
     parser.add_argument(
         "--scratch", type=Path, help="folder for the isolation check (default: a temp folder)"
     )
+    parser.add_argument(
+        "--program", type=Path, help="program.json of the program whose Python this is"
+    )
     args = parser.parse_args()
-    check_imports()
+    modules = HEADLESS_MODULES
+    probed = ["numpy", "saengine.rpc.server", "opensees_studio.run"]
+    if args.program is not None:
+        definition = json.loads(args.program.read_text(encoding="utf-8"))
+        modules = definition["python"]["modules"]
+        probed = ["numpy", *(m for m in modules if m.startswith("saengine."))]
+    check_imports(modules)
     if args.scratch is not None:
-        check_isolation(args.scratch)
+        check_isolation(args.scratch, probed)
     else:
         with tempfile.TemporaryDirectory(prefix="saengine-isolation-") as scratch:
-            check_isolation(Path(scratch))
+            check_isolation(Path(scratch), probed)
     if args.imports_only:
         return 0
     if args.work is None:
         parser.error("--work is required unless --imports-only is given")
     args.work.mkdir(parents=True, exist_ok=True)
-    run_analysis(args.work)
+    if args.program is None:
+        run_analysis(args.work)
+    elif "saengine.rpc.server" in modules:
+        check_server()
     print("SMOKE TEST PASSED")
     return 0
 

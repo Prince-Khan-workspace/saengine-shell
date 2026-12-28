@@ -39,6 +39,15 @@
       6. Prints sizes (also of each setup component: core, EnergyPlus, LibreCAD, LibreDWG, and a
          Compact and a Full install) and timings.
 
+    In the tree of one program of the suite (scripts\split\assemble.py --program <id>, then npm ci
+    in its workbench) the same command builds that program's setup, for example
+    dist\SAEngine-Soil-x64-user-setup-0.1.0.exe. program.json at the root of the tree says what
+    differs: the version, the viewer bundles, the Python packages, and the built-in extensions that
+    stay. The others (the Copilot extension too, which the gulp build cannot do without) are
+    deleted after gulp, with the source maps of a local build and the Chromium languages the
+    program does not offer. EnergyPlus, LibreCAD and LibreDWG are never bundled. The commit in
+    product.json and in the source offer is the one the tree was made from (split.json).
+
     Docs: docs\install\README.md
 
 .PARAMETER Version
@@ -47,6 +56,8 @@
     x.y.(z+1)-dev.<commits since that release>, with '.local' appended when there are
     uncommitted or untracked files (for example 0.0.26-dev.3.local). With no release in the
     history: the saengine package version (python\pyproject.toml), plus '-dev' when not clean.
+    A program of the suite: the version in its program.json, with '-local' appended when its tree
+    was made or edited with uncommitted changes.
     Windows' Installed apps list and About keep showing the Code - OSS version of
     workbench\package.json, which Inno Setup takes from there.
 
@@ -145,6 +156,22 @@ $distDir = Join-Path $repoRoot 'dist'
 $setupDir = Join-Path $workbench '.build\win32-x64\user-setup'
 $timings = [ordered]@{}
 $total = [Diagnostics.Stopwatch]::StartNew()
+
+# One program of the suite, when this is its tree; the single app has neither file.
+$program = $null
+$split = $null
+$programFile = Join-Path $repoRoot 'program.json'
+if (Test-Path -LiteralPath $programFile) {
+    $program = Get-Content -LiteralPath $programFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    $split = Get-Content -LiteralPath (Join-Path $repoRoot 'split.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $EnergyPlusDir = $LibreCADDir = $LibreCADLicenseDir = $LibreDWGDir = $LibreDWGLicenseDir = ''
+}
+# The viewer packages (packages\<name>) and the files of each that the app loads.
+$viewerFiles = [ordered]@{
+    'fem-viewer' = @('dist/fem-viewer.js', 'dist/fragments-worker.mjs')
+    'cad-editor' = @('dist/cad-editor.js')
+}
+$viewers = @($viewerFiles.Keys | Where-Object { -not $program -or $program.viewers -contains $_ })
 
 function Write-Step([string]$Message) {
     Write-Host ''
@@ -306,7 +333,7 @@ $iscc = Join-Path $workbench 'node_modules\innosetup\bin\ISCC.exe'
 if (-not (Test-Path $iscc)) {
     $problems += "Inno Setup is missing ($iscc). It comes with the workbench devDependency 'innosetup': run 'npm install' in $workbench."
 }
-foreach ($bundle in @('packages\fem-viewer\dist\fem-viewer.js', 'packages\fem-viewer\dist\fragments-worker.mjs', 'packages\cad-editor\dist\cad-editor.js')) {
+foreach ($bundle in @($viewers | ForEach-Object { $name = $_; $viewerFiles[$name] | ForEach-Object { "packages\$name\$($_.Replace('/', '\'))" } })) {
     if (-not (Test-Path (Join-Path $repoRoot $bundle))) {
         $package = ($bundle -split '\\')[1]
         $problems += "$bundle is missing: run 'npm install' and 'npm run build' in packages\$package."
@@ -367,6 +394,10 @@ $ErrorActionPreference = 'Continue'
 $dirty = @(& git -C $repoRoot status --porcelain --untracked-files=all -- . ':(exclude)VSCode-win32-x64' ':(exclude)dist' 2>$null)
 $ErrorActionPreference = 'Stop'
 $global:LASTEXITCODE = 0
+if (-not $Version -and $program) {
+    $Version = $program.version
+    if ($split.source.modified -or $dirty.Count -gt 0) { $Version = "$Version-local" }
+}
 if (-not $Version) {
     # SAEngine's own release number, not Code - OSS's package.json version (which Inno Setup
     # records as the installed version and About shows, and which only package.json can change).
@@ -418,6 +449,8 @@ $fullCommit = (& git -C $repoRoot rev-parse HEAD 2>$null)
 if ($fullCommit -notmatch '^[0-9a-f]{40}$') {
     throw "Cannot read the git commit of $repoRoot. The build stamps it into product.json."
 }
+# The commit of an assembled tree exists only there: name the one its files come from.
+if ($program) { $fullCommit = $split.source.commit }
 $commit = $fullCommit.Substring(0, 10)
 # The Code - OSS build reads the commit from workbench\.git, which does not exist here (the git
 # repository is the parent folder). Without a commit in product.json the packaged app believes
@@ -470,6 +503,34 @@ if ((Get-Content -LiteralPath $packagedProductFile -Raw | ConvertFrom-Json).saen
 if (-not (Test-Path (Join-Path $appDir 'tools\inno_updater.exe'))) {
     Invoke-Gulp 'vscode-win32-x64-inno-updater'
 }
+if ($program) {
+    Write-Step "Keeping only what $($program.name) uses"
+    $extensionsDir = Join-Path $appRoot 'extensions'
+    $keptExtensions = @($program.extensions)
+    foreach ($name in $keptExtensions) {
+        if (-not (Test-Path -LiteralPath (Join-Path $extensionsDir "$name\package.json"))) {
+            throw "The built-in extension $name (program.json) is not in the packaged app."
+        }
+    }
+    $removed = @(Get-ChildItem -LiteralPath $extensionsDir -Force | Where-Object { $_.Name -notin $keptExtensions })
+    foreach ($entry in $removed) { Remove-Tree $entry.FullName }
+    Write-Host "Built-in extensions: $($keptExtensions.Count) kept, $($removed.Count) removed"
+    # A build on CI leaves the source maps out.
+    $maps = @(Get-ChildItem -LiteralPath $appRoot -Recurse -File -Force | Where-Object { $_.Name -match '\.(js|css)\.map$' })
+    $maps | Remove-Item -Force
+    # Chromium's own texts (menus of text fields, file dialogs), in the languages of the interface.
+    $languages = @('en-US')
+    foreach ($name in $keptExtensions) {
+        $contributes = (Get-Content -LiteralPath (Join-Path $extensionsDir "$name\package.json") -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties['contributes']
+        if ($contributes -and $contributes.Value.PSObject.Properties['localizations']) {
+            $languages += @($contributes.Value.localizations | ForEach-Object { $_.languageId })
+        }
+    }
+    $locales = @(Get-ChildItem -LiteralPath (Join-Path $appDir 'locales') -File -Force | Where-Object { $_.Name -replace '(_[A-Z]+)?\.pak(\.info)?$', '' -notin $languages })
+    $locales | Remove-Item -Force
+    if (-not (Test-Path -LiteralPath (Join-Path $appDir 'locales\en-US.pak'))) { throw 'locales\en-US.pak is missing: Electron cannot start without it.' }
+    Write-Host "Removed $($maps.Count) source maps and $($locales.Count) Chromium language files (kept: $($languages -join ', '))"
+}
 Write-Step 'Trimming the built-in Copilot extension to its VSIX contents'
 # A local build packages the Copilot extension compiled from sources with ALL of its production
 # node_modules (build/lib/extensions.ts packageCopilotExtensionStream; CI downloads the VSIX
@@ -510,34 +571,38 @@ if ($longestRelative -gt 185) {
 }
 
 Write-Step 'Checking that the packaged app contains the SAEngine viewer bundles'
-Invoke-Native 'node' @((Join-Path $installerScripts 'check-asar.mjs'), (Join-Path $appRoot 'node_modules.asar'),
-    '@saengine/fem-viewer/dist/fem-viewer.js', '@saengine/fem-viewer/dist/fragments-worker.mjs',
-    '@saengine/cad-editor/dist/cad-editor.js') 'Viewer bundle check' $workbench
+$asarArgs = @($viewers | ForEach-Object { $name = $_; $viewerFiles[$name] | ForEach-Object { "@saengine/$name/$_" } })
+$leftOut = @($viewerFiles.Keys | Where-Object { $_ -notin $viewers })
+if ($leftOut.Count -gt 0) { $asarArgs += @('--absent') + @($leftOut | ForEach-Object { "@saengine/$_" }) }
+Invoke-Native 'node' (@((Join-Path $installerScripts 'check-asar.mjs'), (Join-Path $appRoot 'node_modules.asar')) + $asarArgs) 'Viewer bundle check' $workbench
 
-Write-Step 'Installing the saengine command line shim in bin'
-# Code - OSS's build writes bin\<applicationName>.cmd (and a bin\<applicationName> shell script
-# for Git Bash and WSL): the launcher that opens a folder or file in the app window. The
-# "saengine" command is the SAEngine command line (python -m saengine.cli, docs\cli.md), so the
-# launcher moves to bin\saengine-app(.cmd) and the shims take its place. Safe to run again
-# (-SkipAppBuild): a launcher is recognised by its reference to out\cli.js.
-$binDir = Join-Path $appDir 'bin'
-$appName = $product.applicationName
-foreach ($extension in @('.cmd', '')) {
-    $current = Join-Path $binDir "$appName$extension"
-    $launcher = Join-Path $binDir "$appName-app$extension"
-    if ((Test-Path -LiteralPath $current) -and ((Get-Content -LiteralPath $current -Raw) -match 'out[\\/]cli\.js')) {
-        Move-Item -LiteralPath $current -Destination $launcher -Force
+# A program without the command line (saengine.cli) keeps the window's launcher as it is.
+if (-not $program -or (Test-Path -LiteralPath (Join-Path $repoRoot 'python\src\saengine\cli'))) {
+    Write-Step 'Installing the saengine command line shim in bin'
+    # Code - OSS's build writes bin\<applicationName>.cmd (and a bin\<applicationName> shell script
+    # for Git Bash and WSL): the launcher that opens a folder or file in the app window. The
+    # "saengine" command is the SAEngine command line (python -m saengine.cli, docs\cli.md), so the
+    # launcher moves to bin\saengine-app(.cmd) and the shims take its place. Safe to run again
+    # (-SkipAppBuild): a launcher is recognised by its reference to out\cli.js.
+    $binDir = Join-Path $appDir 'bin'
+    $appName = $product.applicationName
+    foreach ($extension in @('.cmd', '')) {
+        $current = Join-Path $binDir "$appName$extension"
+        $launcher = Join-Path $binDir "$appName-app$extension"
+        if ((Test-Path -LiteralPath $current) -and ((Get-Content -LiteralPath $current -Raw) -match 'out[\\/]cli\.js')) {
+            Move-Item -LiteralPath $current -Destination $launcher -Force
+        }
+        if (-not (Test-Path -LiteralPath $launcher)) {
+            throw "The Code - OSS launcher $launcher is missing: rebuild without -SkipAppBuild."
+        }
     }
-    if (-not (Test-Path -LiteralPath $launcher)) {
-        throw "The Code - OSS launcher $launcher is missing: rebuild without -SkipAppBuild."
-    }
+    # The batch file with CRLF and the shell script with LF line ends, whatever git's autocrlf did
+    # to the checkout.
+    $cmdShim = (Get-Content -LiteralPath (Join-Path $installerScripts 'saengine.cmd') -Raw) -replace "`r?`n", "`r`n"
+    [IO.File]::WriteAllText((Join-Path $binDir "$appName.cmd"), $cmdShim, (New-Object Text.ASCIIEncoding))
+    $shellShim = (Get-Content -LiteralPath (Join-Path $installerScripts 'saengine.sh') -Raw) -replace "`r`n", "`n"
+    [IO.File]::WriteAllText((Join-Path $binDir $appName), $shellShim, (New-Object Text.UTF8Encoding $false))
 }
-# The batch file with CRLF and the shell script with LF line ends, whatever git's autocrlf did
-# to the checkout.
-$cmdShim = (Get-Content -LiteralPath (Join-Path $installerScripts 'saengine.cmd') -Raw) -replace "`r?`n", "`r`n"
-[IO.File]::WriteAllText((Join-Path $binDir "$appName.cmd"), $cmdShim, (New-Object Text.ASCIIEncoding))
-$shellShim = (Get-Content -LiteralPath (Join-Path $installerScripts 'saengine.sh') -Raw) -replace "`r`n", "`n"
-[IO.File]::WriteAllText((Join-Path $binDir $appName), $shellShim, (New-Object Text.UTF8Encoding $false))
 
 # --- 3. Bundled Python -----------------------------------------------------------------------
 $bundledPython = Join-Path $workDir 'python'
@@ -566,7 +631,7 @@ if ($EnergyPlusDir) {
     Invoke-Native (Join-Path $appPython 'python.exe') @('-I', '-B', (Join-Path $installerScripts 'energyplus_runtime.py'),
         '--source', $EnergyPlusDir, '--dest', $appEnergyPlus, '--check') 'Bundling EnergyPlus'
     $timings['EnergyPlus runtime'] = $started.Elapsed
-} else {
+} elseif (-not $program) {
     Write-Host 'EnergyPlus is not bundled (no -EnergyPlusDir or SAENGINE_ENERGYPLUS_DIR): the HVAC loads will be the estimate.'
 }
 
@@ -577,7 +642,7 @@ if ($LibreCADDir) {
     $started = [Diagnostics.Stopwatch]::StartNew()
     Invoke-LibreCADBundle -Python (Join-Path $appPython 'python.exe') -Dest $appLibreCAD
     $timings['LibreCAD'] = $started.Elapsed
-} else {
+} elseif (-not $program) {
     Write-Host 'LibreCAD is not bundled (no -LibreCADDir or SAENGINE_LIBRECAD_DIR): "Open in CAD" will use the program Windows associates with .dxf files.'
 }
 $libreCADManifest = Join-Path $appLibreCAD 'SAENGINE-BUNDLE.json'
@@ -589,7 +654,7 @@ if ($LibreDWGDir) {
     $started = [Diagnostics.Stopwatch]::StartNew()
     Invoke-LibreDWGBundle -Python (Join-Path $appPython 'python.exe') -Dest $appLibreDWG
     $timings['LibreDWG'] = $started.Elapsed
-} else {
+} elseif (-not $program) {
     Write-Host 'LibreDWG is not bundled (no -LibreDWGDir or SAENGINE_LIBREDWG_DIR): DWG drawings will have to be saved as DXF first.'
 }
 $libreDWGManifest = Join-Path $appLibreDWG 'SAENGINE-BUNDLE.json'
@@ -598,12 +663,14 @@ $libreDWGManifest = Join-Path $appLibreDWG 'SAENGINE-BUNDLE.json'
 Write-Step 'Writing THIRD_PARTY_NOTICES.txt and LICENSE.txt'
 $sourcesName = "$setupName-$Version-third-party-sources"
 Copy-Item -LiteralPath (Join-Path $repoRoot 'LICENSE') -Destination (Join-Path $appDir 'LICENSE.txt') -Force
-Invoke-Native (Join-Path $appPython 'python.exe') @('-I', '-B', (Join-Path $installerScripts 'write_notices.py'),
+$noticesArgs = @('-I', '-B', (Join-Path $installerScripts 'write_notices.py'),
     '--out', (Join-Path $appDir 'THIRD_PARTY_NOTICES.txt'), '--version', $Version, '--commit', $commit,
-    '--python-license', (Join-Path $appPython 'LICENSE.txt'),
-    '--js-package', (Join-Path $repoRoot 'packages\fem-viewer'), '--js-package', (Join-Path $repoRoot 'packages\cad-editor'),
-    '--copyleft-sources', (Join-Path $installerScripts 'copyleft-sources.json'), '--sources-name', $sourcesName,
-    '--energyplus', $appEnergyPlus, '--librecad', $appLibreCAD, '--libredwg', $appLibreDWG) 'Writing the notices'
+    '--python-license', (Join-Path $appPython 'LICENSE.txt'))
+foreach ($name in $viewers) { $noticesArgs += @('--js-package', (Join-Path $repoRoot "packages\$name")) }
+$noticesArgs += @('--copyleft-sources', (Join-Path $installerScripts 'copyleft-sources.json'), '--sources-name', $sourcesName,
+    '--energyplus', $appEnergyPlus, '--librecad', $appLibreCAD, '--libredwg', $appLibreDWG)
+if ($program) { $noticesArgs += @('--tree', $repoRoot) }
+Invoke-Native (Join-Path $appPython 'python.exe') $noticesArgs 'Writing the notices'
 
 Write-Step 'Collecting the source archives of the copyleft binaries'
 $sourcesDir = Join-Path $distDir $sourcesName
@@ -611,6 +678,7 @@ $started = [Diagnostics.Stopwatch]::StartNew()
 $sourcesArgs = @{ RepoRoot = $repoRoot; CacheDir = (Join-Path $workDir 'cache\sources'); OutDir = $sourcesDir }
 if (Test-Path -LiteralPath $libreCADManifest) { $sourcesArgs['LibreCADManifest'] = $libreCADManifest }
 if (Test-Path -LiteralPath $libreDWGManifest) { $sourcesArgs['LibreDWGManifest'] = $libreDWGManifest }
+if ($program) { $sourcesArgs['SitePackages'] = Join-Path $appPython 'Lib\site-packages' }
 if ($AllowUnpinnedSources) { $sourcesArgs['AllowUnpinned'] = $true }
 & (Join-Path $installerScripts 'fetch-sources.ps1') @sourcesArgs
 $timings['copyleft sources'] = $started.Elapsed
@@ -650,30 +718,41 @@ if (Test-Path $appLibreDWG) {
 if ($setupFile) {
     $rows += [pscustomobject]@{ Item = (Split-Path -Leaf $setupFile); Size = Format-Size (Get-Item $setupFile).Length }
 }
-$rows += [pscustomobject]@{ Item = "$sourcesName\ (publish next to the setup)"; Size = Format-Size (Get-FolderSize $sourcesDir) }
-$rows | Format-Table -AutoSize | Out-String | Write-Host
-# The setup's components (code.iss [Types]/[Components]): what a Compact and a Full install put on
-# disk. Each bundled program is one optional component; the rest is the core.
-$componentRows = @()
-$optional = 0
-foreach ($component in @(
-        @{ Name = 'energyplus'; Title = 'Energy simulation (EnergyPlus)'; Path = $appEnergyPlus },
-        @{ Name = 'librecad'; Title = 'CAD editor (LibreCAD)'; Path = $appLibreCAD },
-        @{ Name = 'libredwg'; Title = 'DWG import (LibreDWG)'; Path = $appLibreDWG })) {
-    if (Test-Path -LiteralPath $component.Path) {
-        $size = Get-FolderSize $component.Path
-        $optional += $size
-        $componentRows += [pscustomobject]@{ Component = $component.Name; Contents = $component.Title; 'On disk' = Format-Size $size }
-    } else {
-        $componentRows += [pscustomobject]@{ Component = $component.Name; Contents = "$($component.Title): not bundled, no component"; 'On disk' = '-' }
+if ($program) {
+    foreach ($part in 'extensions', 'out', 'node_modules.asar', 'node_modules.asar.unpacked', 'node_modules') {
+        $path = Join-Path $appRoot $part
+        $size = if (Test-Path -LiteralPath $path -PathType Leaf) { (Get-Item -LiteralPath $path).Length } else { Get-FolderSize $path }
+        $rows += [pscustomobject]@{ Item = "  of which resources\app\$part"; Size = Format-Size $size }
     }
 }
-$appSize = Get-FolderSize $appDir
-$componentRows = @([pscustomobject]@{ Component = 'core (fixed)'; Contents = 'workbench, Python, SAEngine, MEP, BNBC 2020'; 'On disk' = Format-Size ($appSize - $optional) }) + $componentRows
-$componentRows += [pscustomobject]@{ Component = 'Compact install'; Contents = 'core only'; 'On disk' = Format-Size ($appSize - $optional) }
-$componentRows += [pscustomobject]@{ Component = 'Full install'; Contents = 'core and every component'; 'On disk' = Format-Size $appSize }
-Write-Host 'Setup components (installed size):'
-$componentRows | Format-Table -AutoSize | Out-String | Write-Host
+if (Test-Path -LiteralPath $sourcesDir) {
+    $rows += [pscustomobject]@{ Item = "$sourcesName\ (publish next to the setup)"; Size = Format-Size (Get-FolderSize $sourcesDir) }
+}
+$rows | Format-Table -AutoSize | Out-String | Write-Host
+if (-not $program) {
+    # The setup's components (code.iss [Types]/[Components]): what a Compact and a Full install put on
+    # disk. Each bundled program is one optional component; the rest is the core.
+    $componentRows = @()
+    $optional = 0
+    foreach ($component in @(
+            @{ Name = 'energyplus'; Title = 'Energy simulation (EnergyPlus)'; Path = $appEnergyPlus },
+            @{ Name = 'librecad'; Title = 'CAD editor (LibreCAD)'; Path = $appLibreCAD },
+            @{ Name = 'libredwg'; Title = 'DWG import (LibreDWG)'; Path = $appLibreDWG })) {
+        if (Test-Path -LiteralPath $component.Path) {
+            $size = Get-FolderSize $component.Path
+            $optional += $size
+            $componentRows += [pscustomobject]@{ Component = $component.Name; Contents = $component.Title; 'On disk' = Format-Size $size }
+        } else {
+            $componentRows += [pscustomobject]@{ Component = $component.Name; Contents = "$($component.Title): not bundled, no component"; 'On disk' = '-' }
+        }
+    }
+    $appSize = Get-FolderSize $appDir
+    $componentRows = @([pscustomobject]@{ Component = 'core (fixed)'; Contents = 'workbench, Python, SAEngine, MEP, BNBC 2020'; 'On disk' = Format-Size ($appSize - $optional) }) + $componentRows
+    $componentRows += [pscustomobject]@{ Component = 'Compact install'; Contents = 'core only'; 'On disk' = Format-Size ($appSize - $optional) }
+    $componentRows += [pscustomobject]@{ Component = 'Full install'; Contents = 'core and every component'; 'On disk' = Format-Size $appSize }
+    Write-Host 'Setup components (installed size):'
+    $componentRows | Format-Table -AutoSize | Out-String | Write-Host
+}
 foreach ($key in $timings.Keys) {
     Write-Host ('{0,-40} {1:hh\:mm\:ss}' -f $key, $timings[$key])
 }

@@ -22,6 +22,8 @@ python -I release.py assets --tag Pre-Alpha-v5 --version 0.0.35-alpha.5 --out DI
     notes.md and title.txt (for example SAEngine.Testing.Guide.pdf, which is written by
     hand for each release). Writes DIR/../release-notes.md from docs/release/<tag>/notes.md
     ({version} and {sha256} are filled in) or from a short default, and prints the list.
+    In the tree of one program of the suite (program.json) --tag may be "", and the third-party
+    sources are left out when the program ships no copyleft component that needs them.
 """
 
 from __future__ import annotations
@@ -64,6 +66,22 @@ Licensed under AGPL-3.0-only. EnergyPlus version 26.2.0 and LibreCAD (GPL-2.0-on
 program for the DXF drawings) are their copyright holders' under their own licences: see
 THIRD_PARTY_NOTICES.txt in the installation. The third-party sources zip holds the source of
 the copyleft components shipped as binaries.
+"""
+
+#: For one program of the suite.
+PROGRAM_NOTES = """\
+**Alpha software: do not use for real projects.**
+
+## Install
+Download `{setup}` (Windows 10/11, 64-bit; no Python needed). It installs beside the other SAEngine
+programs. The setup is not code-signed yet: on SmartScreen click *More info* then *Run anyway*.
+SHA-256 (also in the `.sha256` file):
+`{sha256}`
+
+## Files
+{files}
+
+Licensed under AGPL-3.0-only. Third-party software: THIRD_PARTY_NOTICES.txt in the installation.
 """
 
 DESCRIPTIONS = {
@@ -160,6 +178,19 @@ def setup_name(repo: Path) -> str:
     return update.get("setupName", "SAEngine")
 
 
+def ships_sources(repo: Path, name: str) -> bool:
+    """Whether the notices of the packaged program say that source archives are published with its
+    setup (write_notices.py names their folder). Of any version: a later build of the same tree
+    has written its own notices over them."""
+    notices = repo / "VSCode-win32-x64" / "THIRD_PARTY_NOTICES.txt"
+    if not notices.is_file():
+        raise ReleaseError(
+            f"{notices} is missing: it says whether source archives go with the setup"
+        )
+    text = notices.read_text(encoding="utf-8")
+    return re.search(re.escape(name) + r"-\S+-third-party-sources", text) is not None
+
+
 def collect_assets(
     tag: str,
     version: str,
@@ -173,7 +204,9 @@ def collect_assets(
     setup = dist / f"{name}-x64-user-setup-{version}.exe"
     checksum = setup.with_name(setup.name + ".sha256")
     sources = dist / f"{name}-{version}-third-party-sources"
-    for required in (setup, checksum, sources):
+    program = (repo / "program.json").is_file()
+    with_sources = not program or ships_sources(repo, name)
+    for required in (setup, checksum, sources) if with_sources else (setup, checksum):
         if not required.exists():
             raise ReleaseError(
                 f"{required} is missing: did build-installer.ps1 run with this version?"
@@ -182,9 +215,10 @@ def collect_assets(
         shutil.rmtree(out)
     out.mkdir(parents=True)
     assets = [Path(shutil.copy2(setup, out)), Path(shutil.copy2(checksum, out))]
-    sources_zip = out / f"{sources.name}.zip"
-    zip_folder(sources, sources_zip, sources.name)
-    assets.append(sources_zip)
+    if with_sources:
+        sources_zip = out / f"{sources.name}.zip"
+        zip_folder(sources, sources_zip, sources.name)
+        assets.append(sources_zip)
     sample = repo / SAMPLE
     if not sample.is_dir():
         raise ReleaseError(f"the sample project {sample} is missing")
@@ -215,7 +249,7 @@ def collect_assets(
         for a in assets
         if not a.name.endswith(".sha256")
     )
-    template = notes_template or DEFAULT_NOTES
+    template = notes_template or (PROGRAM_NOTES if program else DEFAULT_NOTES)
     notes = template.replace("{version}", version).replace("{sha256}", sha)
     notes = notes.replace("{setup}", setup.name).replace("{files}", files)
     notes_file = out.parent / "release-notes.md"

@@ -20,7 +20,9 @@
  *    "Cannot read properties of undefined (reading 'files')". The `npm ls` output is rewritten:
  *    - paths outside the folder npm ran in are dropped (the bundles already contain that code);
  *    - `node_modules/@saengine/<name>` becomes `node_modules/@saengine/<name>/dist`, so only the
- *      built bundle, its workers and assets are packaged, not the package's own node_modules.
+ *      built bundle, its workers and assets are packaged, not the package's own node_modules;
+ *    - a viewer that the folder's package.json does not ask for is dropped (the tree of a program
+ *      without it, built with the npm packages of a checkout that has it).
  *
  * 2. The built-in Copilot extension. `build/.moduleignore` strips `@github/copilot/**` from every
  *    node_modules folder, which also empties `extensions/copilot/node_modules/@github/copilot`
@@ -46,6 +48,7 @@ const originalExecSync = childProcess.execSync;
  */
 function filterNpmLs(output, cwd) {
 	const root = path.resolve(cwd);
+	const wanted = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).dependencies ?? {};
 	return output.split(/\r?\n/).flatMap(line => {
 		if (!line.trim()) {
 			return [line];
@@ -55,7 +58,7 @@ function filterNpmLs(output, cwd) {
 			return [];
 		}
 		if (/^node_modules[\\/]@saengine[\\/][^\\/]+$/.test(relative)) {
-			return [path.join(line, 'dist')];
+			return Object.hasOwn(wanted, relative.split(path.sep).slice(1).join('/')) ? [path.join(line, 'dist')] : [];
 		}
 		return [line];
 	}).join('\n');

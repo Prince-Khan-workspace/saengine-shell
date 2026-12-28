@@ -7,8 +7,8 @@
 /**
  * Checks that files are present in a packaged app's node_modules.asar.
  * Usage (from the workbench folder, whose node_modules provides the 'asar' package):
- *   node check-asar.mjs <path to node_modules.asar> <path inside the archive>...
- * Exits with 1 and names the missing files when any is absent.
+ *   node check-asar.mjs <path to node_modules.asar> <path inside the archive>... [--absent <folder inside the archive>...]
+ * Exits with 1 and names the files when one is missing, or when a folder after --absent has any.
  */
 
 import { createRequire } from 'module';
@@ -17,9 +17,12 @@ import path from 'path';
 const require = createRequire(path.join(process.cwd(), 'package.json'));
 const asar = require('asar');
 
-const [archive, ...expected] = process.argv.slice(2);
-if (!archive || expected.length === 0) {
-	console.error('usage: node check-asar.mjs <node_modules.asar> <path inside the archive>...');
+const [archive, ...names] = process.argv.slice(2);
+const split = names.includes('--absent') ? names.indexOf('--absent') : names.length;
+const expected = names.slice(0, split);
+const unwanted = names.slice(split + 1);
+if (!archive || expected.length + unwanted.length === 0) {
+	console.error('usage: node check-asar.mjs <node_modules.asar> <path inside the archive>... [--absent <folder inside the archive>...]');
 	process.exit(2);
 }
 
@@ -30,5 +33,13 @@ for (const file of expected) {
 }
 if (missing.length > 0) {
 	console.error(`${archive} lacks ${missing.length} file(s): the SAEngine viewers would not load in the packaged app.`);
+	process.exit(1);
+}
+const extra = [...listed].filter(file => unwanted.some(folder => file.startsWith(`${folder}/`)));
+for (const folder of unwanted) {
+	console.log(`${extra.some(file => file.startsWith(`${folder}/`)) ? 'PRESENT' : 'absent '} ${folder}`);
+}
+if (extra.length > 0) {
+	console.error(`${archive} has ${extra.length} file(s) this program does not ship, for example ${extra[0]}.`);
 	process.exit(1);
 }

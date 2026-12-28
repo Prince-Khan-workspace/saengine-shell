@@ -8,11 +8,12 @@
  * Drives an installed SAEngine window over the Chrome DevTools Protocol (smoke-test.ps1 starts
  * it with --remote-debugging-port). Run from the workbench folder, whose node_modules provides
  * 'chrome-remote-interface':
- *   node smoke-app.mjs <port> <install dir>
+ *   node smoke-app.mjs <port> <install dir> [--no-viewer]
  *
  * Checks, in the real renderer of the packaged app:
  *   1. the workbench starts;
- *   2. the FEM viewer bundle loads from node_modules.asar (the URL the workbench imports);
+ *   2. the FEM viewer bundle loads from node_modules.asar (the URL the workbench imports), unless
+ *      --no-viewer says that the program ships none;
  *   3. "SAEngine: Check Python Runtime" finds the bundled Python and its backend answers.
  * Prints one line per check; exits with 1 on the first failure.
  */
@@ -23,10 +24,10 @@ import path from 'path';
 const require = createRequire(path.join(process.cwd(), 'package.json'));
 const CDP = require('chrome-remote-interface');
 
-const [portText, installDir] = process.argv.slice(2);
+const [portText, installDir, option] = process.argv.slice(2);
 const port = Number(portText);
 if (!port || !installDir) {
-	console.error('usage: node smoke-app.mjs <port> <install dir>');
+	console.error('usage: node smoke-app.mjs <port> <install dir> [--no-viewer]');
 	process.exit(2);
 }
 
@@ -85,13 +86,15 @@ try {
 	await waitFor(() => evaluate(`!!document.querySelector('.monaco-workbench .part.statusbar')`), 90_000, 'the workbench to render');
 	console.log(`ok      workbench rendered (${((Date.now() - started) / 1000).toFixed(1)} s after the window appeared)`);
 
-	const appRoot = path.join(installDir, 'resources', 'app').replace(/\\/g, '/');
-	const viewerUrl = `vscode-file://vscode-app/${appRoot}/node_modules.asar/@saengine/fem-viewer/dist/fem-viewer.js`;
-	const exports = await evaluate(`import(${JSON.stringify(viewerUrl)}).then(m => Object.keys(m).length)`);
-	if (!(exports > 0)) {
-		throw new Error(`the FEM viewer bundle loaded without exports from ${viewerUrl}`);
+	if (option !== '--no-viewer') {
+		const appRoot = path.join(installDir, 'resources', 'app').replace(/\\/g, '/');
+		const viewerUrl = `vscode-file://vscode-app/${appRoot}/node_modules.asar/@saengine/fem-viewer/dist/fem-viewer.js`;
+		const exports = await evaluate(`import(${JSON.stringify(viewerUrl)}).then(m => Object.keys(m).length)`);
+		if (!(exports > 0)) {
+			throw new Error(`the FEM viewer bundle loaded without exports from ${viewerUrl}`);
+		}
+		console.log(`ok      FEM viewer bundle imports from node_modules.asar (${exports} exports)`);
 	}
-	console.log(`ok      FEM viewer bundle imports from node_modules.asar (${exports} exports)`);
 
 	// The SAEngine start page opens as a modal over the workbench and keeps the keyboard focus:
 	// close it first (Escape), or the command palette never receives the command text.

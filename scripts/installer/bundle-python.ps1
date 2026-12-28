@@ -9,12 +9,14 @@
     3. Installs opensees-studio (headless, no GUI extras) and saengine from copies of their
        git-tracked sources (untracked files never ship; the source tree gets no build/ or
        egg-info folders), with every dependency pinned by scripts\installer\constraints.txt,
-       and fails when a tracked data file (a template) was not installed.
+       and fails when a tracked data file (a template) was not installed. In a program's tree
+       (program.json at its root, scripts\split\assemble.py) python\pyproject.toml is the
+       program's own, and opensees-studio is installed only when that asks for it.
     4. Removes what the runtime never uses (tests, __pycache__, IDLE, Tk, ensurepip), isolates
        the interpreter from the user's environment (python312._pth, no user site-packages) and
        precompiles the bytecode with unchecked hashes, so Python never writes into the
        install folder.
-    5. Imports every backend module from the result, fails if a GUI package slipped in, and
+    5. Imports every backend module (of a program: those program.json lists) from the result, fails if a GUI package slipped in, and
        checks that PYTHONHOME, PYTHONPATH and a user site-packages cannot shadow the bundle.
 
     The result is <WorkDir>\python\python.exe. build-installer.ps1 copies it to
@@ -66,6 +68,8 @@ $cacheDir = Join-Path $WorkDir 'cache'
 $pythonDir = Join-Path $WorkDir 'python'
 $sourceDir = Join-Path $WorkDir 'src'
 $constraints = Join-Path $PSScriptRoot 'constraints.txt'
+$programFile = Join-Path $RepoRoot 'program.json'
+$isProgram = Test-Path -LiteralPath $programFile
 $null = New-Item -ItemType Directory -Path $cacheDir -Force
 
 # 1. Download and verify.
@@ -96,6 +100,9 @@ $projects = @(
     @{ Name = 'opensees-studio'; From = (Join-Path $RepoRoot 'third_party\opensees-studio'); Files = @('pyproject.toml', 'README.md', 'LICENSE') },
     @{ Name = 'saengine'; From = (Join-Path $RepoRoot 'python'); Files = @('pyproject.toml') }
 )
+if ($isProgram -and (Get-Content -LiteralPath (Join-Path $RepoRoot 'python\pyproject.toml') -Raw) -notmatch '(?m)^\s*"opensees-studio') {
+    $projects = @($projects | Where-Object { $_.Name -ne 'opensees-studio' })
+}
 $installTargets = @()
 $dataFiles = @()
 foreach ($project in $projects) {
@@ -129,7 +136,7 @@ foreach ($project in $projects) {
             $dataFiles += [pscustomobject]@{ Project = $project.Name; Relative = ($relative -replace '^src/', '') }
         }
     }
-    if ($project.Name -eq 'saengine') {
+    if ($project.Name -eq 'saengine' -and (-not $isProgram -or (Test-Path -LiteralPath (Join-Path $target 'src\saengine\importers')))) {
         # FreeCAD's profile table (third_party/freecad-profiles, LGPL-2.1-or-later) and its
         # licence ship as package data of the importers; write_notices.py lists them.
         $freecad = Join-Path $RepoRoot 'third_party\freecad-profiles'
@@ -213,7 +220,9 @@ if (-not $NoPrecompile) {
 # 5. Verify: every backend module imports and no GUI package slipped in. (A script file, not
 # -c: Windows PowerShell strips the double quotes of arguments passed to native programs.)
 # -B: the check must not leave __pycache__ folders behind.
-Invoke-Checked $python ($py + @('-B', (Join-Path $PSScriptRoot 'smoke_model.py'), '--imports-only')) 'Backend import check'
+$check = @('-B', (Join-Path $PSScriptRoot 'smoke_model.py'), '--imports-only')
+if ($isProgram) { $check += @('--program', $programFile) }
+Invoke-Checked $python ($py + $check) 'Backend import check'
 
 $size = (Get-ChildItem -LiteralPath $pythonDir -Recurse -File -Force | Measure-Object -Property Length -Sum).Sum
 Write-Host ("Bundled Python ready: {0} ({1:N0} MB)" -f $python, ($size / 1MB))
