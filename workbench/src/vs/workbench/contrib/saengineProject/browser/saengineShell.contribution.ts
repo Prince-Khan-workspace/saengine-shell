@@ -4,30 +4,23 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/saengineShell.css';
-import { $, append } from '../../../../base/browser/dom.js';
-import { BaseActionViewItem, IBaseActionViewItemOptions } from '../../../../base/browser/ui/actionbar/actionViewItems.js';
-import { IAction } from '../../../../base/common/actions.js';
-import { Codicon } from '../../../../base/common/codicons.js';
-import { KeyCode } from '../../../../base/common/keyCodes.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { FileAccess } from '../../../../base/common/network.js';
 import { dirname, joinPath } from '../../../../base/common/resources.js';
-import { ThemeIcon } from '../../../../base/common/themables.js';
 import { URI } from '../../../../base/common/uri.js';
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
-import { KeybindingsRegistry, KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
+import { KeybindingsRegistry } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 import { INotificationService, Severity } from '../../../../platform/notification/common/notification.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import { OPEN_MANUAL_COMMAND } from './editorFrame.js';
 import { localize, localize2 } from '../../../../nls.js';
-import { IActionViewItemService } from '../../../../platform/actions/browser/actionViewItemService.js';
-import { Action2, MenuId, MenuRegistry, registerAction2 } from '../../../../platform/actions/common/actions.js';
+import { Action2, MenuId, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { ConfigurationTarget, IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurationDefaults, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { ContextKeyExpr, IContextKey, IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
 import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
-import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
+import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { isAccountsActionVisible, setAccountsActionVisible } from '../../../browser/parts/globalCompositeBar.js';
@@ -55,12 +48,6 @@ import { applyDeveloperItems, ConfigurationDefaultsSwitch, gateCommandPalette, g
 
 export { DEVELOPER_MODE_SETTING };
 export const DeveloperModeContext = new RawContextKey<boolean>(DEVELOPER_MODE_CONTEXT, false, localize('saengineDeveloperMode', "Whether SAEngine shows its code-editor features (developer mode)"));
-
-const RUN_ALL_COMMAND = 'saengine.runAll';
-/** Run All's Stop, and the key set while Run All runs (`saengineFem/electron-browser/runAll.ts`). */
-const STOP_RUN_ALL_COMMAND = 'saengine.runAll.cancel';
-const RunAllRunning = ContextKeyExpr.has('saengineRunAllRunning');
-const ProjectOpenContext = ContextKeyExpr.has('saengineProjectOpen');
 
 Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).registerConfiguration({
 	id: 'saengineShell',
@@ -618,78 +605,5 @@ registerAction2(class extends Action2 {
 		return openManual(accessor, 'tutorials/01-sample-project');
 	}
 });
-
-//#endregion
-
-//#region Run all
-
-// F5 runs everything, as in the analysis programs engineers know (G19); in developer mode F5 debugs.
-KeybindingsRegistry.registerKeybindingRule({
-	id: RUN_ALL_COMMAND,
-	primary: KeyCode.F5,
-	when: ContextKeyExpr.and(ProjectOpenContext, DeveloperModeContext.negate()),
-	weight: KeybindingWeight.WorkbenchContrib + 10,
-});
-
-MenuRegistry.appendMenuItem(MenuId.TitleBar, {
-	command: {
-		id: RUN_ALL_COMMAND,
-		title: localize2('saengine.runAll', "Run All"),
-		tooltip: localize('saengine.runAll.tooltip', "Run the analysis and the design of the project"),
-		icon: Codicon.play,
-	},
-	// While it runs, Stop takes its place (registered with Run All).
-	when: ContextKeyExpr.and(ProjectOpenContext, RunAllRunning.negate()),
-	group: 'navigation',
-	order: -1,
-});
-
-/** The primary action of the window: an icon and a label in button colours. */
-class RunAllTitleBarItem extends BaseActionViewItem {
-
-	private label: HTMLElement | undefined;
-
-	constructor(action: IAction, options: IBaseActionViewItemOptions, private readonly icon: ThemeIcon = Codicon.play) {
-		super(undefined, action, options);
-	}
-
-	override render(container: HTMLElement): void {
-		super.render(container);
-		container.classList.add('saengine-run-all');
-		container.setAttribute('role', 'button');
-		const content = append(container, $('.saengine-run-all-content'));
-		append(content, $(ThemeIcon.asCSSSelector(this.icon)));
-		this.label = append(content, $('span.saengine-run-all-label'));
-		this.updateLabel();
-		this.updateEnabled();
-	}
-
-	protected override updateLabel(): void {
-		if (this.label) {
-			this.label.textContent = this.action.label;
-		}
-		this.element?.setAttribute('aria-label', this.action.label);
-	}
-
-	protected override updateEnabled(): void {
-		this.element?.classList.toggle('disabled', !this.action.enabled);
-	}
-}
-
-class RunAllTitleBarContribution extends Disposable implements IWorkbenchContribution {
-
-	static readonly ID = 'workbench.contrib.saengine.runAllTitleBar';
-
-	constructor(
-		@IActionViewItemService actionViewItemService: IActionViewItemService,
-		@IInstantiationService instantiationService: IInstantiationService,
-	) {
-		super();
-		this._register(actionViewItemService.register(MenuId.TitleBar, RUN_ALL_COMMAND, (action, options) => instantiationService.createInstance(RunAllTitleBarItem, action, options, Codicon.play)));
-		this._register(actionViewItemService.register(MenuId.TitleBar, STOP_RUN_ALL_COMMAND, (action, options) => instantiationService.createInstance(RunAllTitleBarItem, action, options, Codicon.debugStop)));
-	}
-}
-
-registerWorkbenchContribution2(RunAllTitleBarContribution.ID, RunAllTitleBarContribution, WorkbenchPhase.BlockStartup);
 
 //#endregion

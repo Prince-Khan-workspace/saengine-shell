@@ -157,6 +157,7 @@ export default defineConfig(
 			'src/vs/workbench/contrib/saengine*/**/*.ts',
 			'src/vs/platform/saengine/**/*.ts',
 			'src/vs/workbench/services/saengine*/**/*.ts',
+			'src/vs/workbench/saengine.programs.*.ts',
 			'build/saengine/**/*.ts',
 		],
 		rules: {
@@ -2120,6 +2121,22 @@ export default defineConfig(
 						'vs/workbench/services/*/~',
 						'vs/workbench/contrib/*/~',
 						'vs/workbench/contrib/terminal/terminal.all.js',
+						'vs/workbench/saengine.programs.common.js',
+					]
+				},
+				{
+					// The screens of the programs in this build
+					'target': 'src/vs/workbench/saengine.programs.common.ts',
+					'layer': 'browser',
+					'restrictions': [
+						'vs/workbench/contrib/*/~'
+					]
+				},
+				{
+					'target': 'src/vs/workbench/saengine.programs.desktop.ts',
+					'layer': 'electron-browser',
+					'restrictions': [
+						'vs/workbench/contrib/*/~'
 					]
 				},
 				{
@@ -2170,7 +2187,8 @@ export default defineConfig(
 						'vs/workbench/api/~',
 						'vs/workbench/services/*/~',
 						'vs/workbench/contrib/*/~',
-						'vs/workbench/workbench.common.main.js'
+						'vs/workbench/workbench.common.main.js',
+						'vs/workbench/saengine.programs.desktop.js'
 					]
 				},
 				{

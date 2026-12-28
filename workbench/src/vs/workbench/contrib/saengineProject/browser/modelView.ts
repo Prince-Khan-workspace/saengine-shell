@@ -10,6 +10,7 @@ import { ICommandService } from '../../../../platform/commands/common/commands.j
 import { IFileService } from '../../../../platform/files/common/files.js';
 import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
+import { ownsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
@@ -18,8 +19,7 @@ import { ISaengineProjectService, partById } from '../../../services/saenginePro
 import { IViewsService } from '../../../services/views/common/viewsService.js';
 import { openPart } from './projectParts.js';
 import { PROPERTIES_VIEW_ID } from './propertiesDock.js';
-import { TABLES_VIEW_ID } from './tablesView.js';
-import { MODEL_LAYOUT_VERSION, ModelViewKind, modelViewPart, needsModelLayout, shouldOpenTablesInitially } from './modelLayoutModel.js';
+import { MODEL_LAYOUT_VERSION, ModelViewKind, modelViewPart, needsModelLayout, shouldOpenTablesInitially, TABLES_VIEW_ID } from './modelLayoutModel.js';
 
 /*
  * The model view: the building model in the centre of the window, as plan, 3D or analysis model
@@ -96,6 +96,10 @@ export class ModelLayoutContribution extends Disposable implements IWorkbenchCon
 	}
 
 	private async apply(): Promise<void> {
+		// Both panels show the building model: a program without it leaves them closed.
+		if (!['floorPlan', 'structure', 'bim', 'fem'].some(part => ownsPart(thisProgram, part))) {
+			return;
+		}
 		if (!this.projectService.project || !needsModelLayout(this.storageService.getNumber(MODEL_LAYOUT_KEY, StorageScope.PROFILE, 0))) {
 			return;
 		}

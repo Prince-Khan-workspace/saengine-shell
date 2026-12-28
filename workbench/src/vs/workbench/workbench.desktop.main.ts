@@ -179,17 +179,14 @@ import './contrib/webview/electron-browser/webview.contribution.js';
 
 // Browser
 import './contrib/browserView/electron-browser/browserView.contribution.js';
-import './contrib/saengineFem/electron-browser/saengineFem.contribution.js';
-import './contrib/saengineFem/electron-browser/runAll.contribution.js';
+import './contrib/saengineProject/electron-browser/engine.contribution.js';
 import './contrib/saengineProject/electron-browser/projectBackend.contribution.js';
 import './contrib/saengineProject/electron-browser/projectStore.contribution.js';
+import './contrib/saengineProject/electron-browser/suitePrograms.contribution.js';
 import './contrib/saengineProject/electron-browser/liveCoEditing.contribution.js';
 import './contrib/saengineProject/electron-browser/startBackdrop.contribution.js';
 import './contrib/saengineUpdate/electron-browser/saengineUpdate.contribution.js';
-import './contrib/saengineLibrary/electron-browser/packages.contribution.js';
-import './contrib/saengineAi/electron-browser/saengineAi.contribution.js';
-import './contrib/saengineAi/electron-browser/aiChat.contribution.js';
-import './contrib/saengineAutomation/electron-browser/automation.contribution.js';
+import './saengine.programs.desktop.js';
 import './contrib/saengineFeedback/electron-browser/feedback.contribution.js';
 
 // Splash

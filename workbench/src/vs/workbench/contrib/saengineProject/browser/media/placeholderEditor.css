@@ -50,6 +50,41 @@
 	font-size: var(--sa-font-s, 12px);
 }
 
+.saengine-placeholder .state {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--sa-space-2, 8px);
+	margin: var(--sa-space-2, 8px) 0 0;
+	color: var(--sa-muted, var(--vscode-descriptionForeground));
+}
+
+.saengine-placeholder .open-in {
+	margin-top: var(--sa-space-4, 16px);
+	padding: 6px 14px;
+	border: none;
+	border-radius: var(--sa-radius, 4px);
+	background-color: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+	font: inherit;
+	cursor: pointer;
+}
+
+.saengine-placeholder .open-in:hover {
+	background-color: var(--vscode-button-hoverBackground);
+}
+
+.saengine-placeholder .open-in:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: 2px;
+}
+
+.saengine-placeholder .links {
+	display: flex;
+	justify-content: center;
+	gap: var(--sa-space-4, 16px);
+}
+
 .saengine-placeholder .open-json {
 	display: inline-block;
 	margin-top: var(--sa-space-4, 16px);

@@ -12,15 +12,15 @@ import { IInstantiationService } from '../../../../platform/instantiation/common
 import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js';
 import { EditorInputCapabilities, IEditorSerializer, IUntypedEditorInput } from '../../../common/editor.js';
 import { EditorInput } from '../../../common/editor/editorInput.js';
-import { partById } from '../../../services/saengineProject/common/saengineProject.js';
-import { partName } from './projectParts.js';
+import { partById, partName } from '../../../services/saengineProject/common/saengineProject.js';
 
 const placeholderIcon = registerIcon('saengine-placeholder-editor-icon', Codicon.circleLargeOutline, localize('saenginePlaceholderIcon', "Icon of a SAEngine part that is not built yet."));
 
 /**
  * The main file of a part whose editor is not built yet (1 Soil Report, 7 MEP, 9 Substructure),
  * opened on the page that says what the part will hold. The file stays the user's: the page
- * never writes it, and "Open as JSON" (developer mode) shows it as text.
+ * never writes it, and "Open as JSON" (developer mode) shows it as text. For the exports of another
+ * program the resource is their folder: that part has no main file.
  */
 export class PlaceholderEditorInput extends EditorInput {
 

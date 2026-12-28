@@ -81,12 +81,14 @@ function buildWin32Setup(arch: string, target: string): task.CallbackTask {
 		const productJson = JSON.parse(fs.readFileSync(originalProductJsonPath, 'utf8'));
 		productJson['target'] = target;
 
+		// A separate SAEngine program has a version of its own, stamped into the packaged product.json.
+		const version: string = productJson.saengineProgram ? productJson.saengineVersion : pkg.version;
 		const definitions: Record<string, unknown> = {
 			NameLong: product.nameLong,
 			NameShort: product.nameShort,
 			DirName: product.win32DirName,
-			Version: pkg.version,
-			RawVersion: pkg.version.replace(/-\w+$/, ''),
+			Version: version,
+			RawVersion: version?.replace(/-[\w.\-]+$/, ''),
 			Commit: commit,
 			NameVersion: product.win32NameVersion + (target === 'user' ? ' (User)' : ''),
 			ExeBasename: product.nameShort,
@@ -112,6 +114,14 @@ function buildWin32Setup(arch: string, target: string): task.CallbackTask {
 			VersionedResourcesFolder: versionedResourcesFolder,
 			Quality: quality
 		};
+
+		const setup: { homeUrl?: string; fileTypes?: boolean } | undefined = productJson.saengineSetup;
+		if (setup?.homeUrl) {
+			definitions['HomeUrl'] = setup.homeUrl;
+		}
+		if (setup?.fileTypes === false) {
+			definitions['NoFileTypes'] = 'true';
+		}
 
 		if (quality === 'stable' || quality === 'insider') {
 			definitions['AppxPackage'] = `${quality === 'stable' ? 'code' : 'code_insider'}_${arch}.appx`;

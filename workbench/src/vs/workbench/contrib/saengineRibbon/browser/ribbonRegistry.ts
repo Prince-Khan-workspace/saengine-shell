@@ -3,7 +3,7 @@
  *  Licensed under the AGPL-3.0-only license. See LICENSE in the repository root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { IAction } from '../../../../base/common/actions.js';
+import { IAction, Separator } from '../../../../base/common/actions.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
 import { DisposableStore, IDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
@@ -11,6 +11,7 @@ import { localize } from '../../../../nls.js';
 import { MenuId, MenuItemAction, SubmenuItemAction } from '../../../../platform/actions/common/actions.js';
 import { ContextKeyExpr, ContextKeyExpression, IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
+import { ISaengineProgram, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { ActiveEditorContext } from '../../../common/contextkeys.js';
 import { CATALOG_TABS, CATALOG_TAB_SCOPES, CatalogTabId, RibbonScope } from './ribbonCatalog.generated.js';
 
@@ -1115,17 +1116,21 @@ export function resolveDataPanelSubView(panelId: string | undefined): string {
 	}
 }
 
-/** Returns the ribbon tabs whose `when` rule matches the current context key state. */
 /** Whether the whole ribbon hides (see {@link RIBBON_HIDDEN_WHEN}). */
 export function isRibbonHidden(contextKeyService: Pick<IContextKeyService, 'contextMatchesRules'>): boolean {
 	return contextKeyService.contextMatchesRules(RIBBON_HIDDEN_WHEN);
 }
 
+/** The tabs with tools for the project as a whole: a separate program has none of those tools. */
+const OVERVIEW_TABS: ReadonlySet<string> = new Set(CATALOG_TABS.filter(tab => tab.scope === 'overview').map(tab => tab.id));
+
+/** Returns the ribbon tabs whose `when` rule matches the current context key state. */
 export function getVisibleRibbonTabs(
 	contextKeyService: Pick<IContextKeyService, 'contextMatchesRules'>,
 	tabs: readonly IRibbonTabDescriptor[] = RIBBON_TABS,
+	program: ISaengineProgram | null | undefined = thisProgram,
 ): readonly IRibbonTabDescriptor[] {
-	return tabs.filter(tab => !tab.when || contextKeyService.contextMatchesRules(tab.when));
+	return tabs.filter(tab => (!tab.when || contextKeyService.contextMatchesRules(tab.when)) && !(program && OVERVIEW_TABS.has(tab.id)));
 }
 
 /**
@@ -1480,6 +1485,17 @@ function resolvePrimaryAction(action: SubmenuItemAction, primaryCommandId: strin
 	return items.find(candidate => candidate.enabled) ?? items[0];
 }
 
+/** `actions` without those whose command does not exist, nor the submenus that leaves empty. */
+function withCommands<T extends IAction>(actions: readonly T[], exists: (id: string) => boolean): T[] {
+	return actions.flatMap(action => {
+		if (action instanceof SubmenuItemAction) {
+			const left = Separator.clean(withCommands(action.actions, exists));
+			return left.length ? [new SubmenuItemAction(action.item, action.hideActions, left) as IAction as T] : [];
+		}
+		return action instanceof MenuItemAction && !exists(action.id) ? [] : [action];
+	});
+}
+
 /** Builds sorted ribbon group models from menu action groups and custom groups. */
 export function buildRibbonGroups(
 	menuGroups: readonly [string, readonly (MenuItemAction | SubmenuItemAction)[]][],
@@ -1489,6 +1505,8 @@ export function buildRibbonGroups(
 		readonly hintLookup?: (id: string, menuId?: MenuId) => IRibbonItemHint | undefined;
 		readonly labelLookup?: (key: string) => string | undefined;
 		readonly priorityLookup?: (key: string) => number | undefined;
+		/** Whether an item's command exists in this build; an item without its command is left out. */
+		readonly commandLookup?: (id: string) => boolean;
 	}
 ): readonly IRibbonGroupModel[] {
 	const menuId = options?.menuId;
@@ -1497,7 +1515,8 @@ export function buildRibbonGroups(
 	const priorityLookup = options?.priorityLookup ?? getRibbonGroupPriority;
 	const groups: IRibbonGroupModel[] = [];
 
-	for (const [rawGroup, actions] of menuGroups) {
+	for (const [rawGroup, all] of menuGroups) {
+		const actions = options?.commandLookup ? withCommands(all, options.commandLookup) : all;
 		if (!actions.length) {
 			continue;
 		}

@@ -14,6 +14,7 @@ import { Disposable, toDisposable } from '../../../base/common/lifecycle.js';
 import { join } from '../../../base/common/path.js';
 import { localize } from '../../../nls.js';
 import { ILogService } from '../../log/common/log.js';
+import { thisProgram } from '../common/program.js';
 import { IProjectStoreService, IStoreChange, IStoreFile, PROJECT_STORE_FORMATS, StoreBase, StoreSaveResult } from '../common/projectStore.js';
 
 /** The file the store service holds locked, with how it is reached (saengine/store/lock.py). */
@@ -155,7 +156,7 @@ export class ProjectStoreConnection extends Disposable {
 		}
 	}
 
-	/** A connection to the service that is running, if one answers. */
+	/** A connection to the service that is running, if one answers; throws when it refuses this program. */
 	private async reach(): Promise<net.Socket | undefined> {
 		const holder = await this.holder();
 		if (!holder?.port || holder.host !== hostname()) {
@@ -196,12 +197,16 @@ export class ProjectStoreConnection extends Disposable {
 			welcome.complete(undefined);
 			void this.lost(socket);
 		});
-		socket.write(JSON.stringify({ id: 0, method: 'hello', params: { protocol: 1, program: 'SAEngine', formats: PROJECT_STORE_FORMATS, root: this.root, token: holder.token } }) + '\n');
+		socket.write(JSON.stringify({ id: 0, method: 'hello', params: { protocol: 1, program: thisProgram?.name ?? 'SAEngine', formats: PROJECT_STORE_FORMATS, root: this.root, token: holder.token } }) + '\n');
 		const patience = setTimeout(() => welcome.complete(undefined), 5000);
 		const answer = await welcome.p;
 		clearTimeout(patience);
 		if (!answer?.result) {
 			socket.destroy();
+			if (answer?.error) {
+				// Asking again gets the same refusal (`other-protocol`).
+				throw new StoreError(answer.error.code, answer.error.message);
+			}
 			return undefined;
 		}
 		return socket;

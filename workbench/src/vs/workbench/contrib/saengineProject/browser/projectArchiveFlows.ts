@@ -22,7 +22,7 @@ import {
 	formatSize, IArchiveExportOptions, IExportArchiveCommandArgs, importArgs, IOpenArchiveCommandArgs, projectNameForArchive, readArchiveManifest, readProblems, uniqueFolderName,
 } from './projectArchiveModel.js';
 import { COMPONENTS_ADD_COMMAND } from '../../saengineUpdate/common/components.js';
-import { CODES_CHECK_TEMPLATE_COMMAND } from '../../saengineLibrary/common/packageTemplates.js';
+import { CODES_CHECK_TEMPLATE_COMMAND } from '../common/projectCommands.js';
 import { ProjectOpener } from './projectOpener.js';
 
 /**

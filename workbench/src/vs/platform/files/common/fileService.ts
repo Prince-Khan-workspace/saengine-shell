@@ -968,6 +968,11 @@ export class FileService extends Disposable implements IFileService {
 			}
 		}
 
+		// SAEngine: another program's part files stay where they are and as they are.
+		if (mode === 'move') {
+			projectFileWriter.current?.checkRemove(source);
+		}
+
 		// Extra checks if target exists and this is not a rename
 		const exists = await this.exists(target);
 		if (exists && !isSameResourceWithDifferentPathCase) {
@@ -976,6 +981,7 @@ export class FileService extends Disposable implements IFileService {
 			if (!overwrite) {
 				throw new FileOperationError(localize('unableToMoveCopyError3', "Unable to move/copy '{0}' because target '{1}' already exists at destination.", this.resourceForError(source), this.resourceForError(target)), FileOperationResult.FILE_MOVE_CONFLICT);
 			}
+			projectFileWriter.current?.checkRemove(target);
 
 			// Special case: if the target is a parent of the source, we cannot delete
 			// it as it would delete the source as well. In this case we have to throw
@@ -1079,6 +1085,8 @@ export class FileService extends Disposable implements IFileService {
 	private async doValidateDelete(resource: URI, options?: Partial<IFileDeleteOptions>): Promise<IFileSystemProvider> {
 		const provider = this.throwIfFileSystemIsReadonly(await this.withProvider(resource), resource);
 
+		projectFileWriter.current?.checkRemove(resource); // SAEngine: not another program's part
+
 		// Validate trash support
 		const useTrash = !!options?.useTrash;
 		if (useTrash && !(provider.capabilities & FileSystemProviderCapabilities.Trash)) {
@@ -1153,6 +1161,11 @@ export class FileService extends Disposable implements IFileService {
 
 		if (sourceProvider === targetProvider && this.getExtUri(sourceProvider).providerExtUri.isEqual(source, target)) {
 			return; // return early if paths are equal
+		}
+
+		// SAEngine: a clone replaces its target.
+		if (projectFileWriter.current && await this.exists(target)) {
+			projectFileWriter.current.checkRemove(target);
 		}
 
 		// same provider, use `cloneFile` when native support is provided

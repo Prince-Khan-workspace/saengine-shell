@@ -2383,6 +2383,10 @@
 			"femStairs.passes": "{0} ({1}) পাস, {2}",
 			"femStairs.fails": "{0} ({1}) ফেল, {2}"
 		},
+		"vs/workbench/contrib/saengineFem/browser/runAllTitleBar.contribution": {
+			"saengine.runAll.tooltip": "প্রজেক্টের অ্যানালাইসিস ও ডিজাইন রান করুন",
+			"saengine.runAll": "সব রান করুন"
+		},
 		"vs/workbench/contrib/saengineFem/browser/saengineFem.contribution": {
 			"femModelEditor": "FEM মডেল",
 			"femDesignProposalEditor": "রিইনফোর্সমেন্ট ডিজাইন",
@@ -2795,7 +2799,6 @@
 			"saengine.designReinforcement.description": "মেম্বারগুলোর প্রয়োজনীয় স্টিল থেকে অবজেক্ট টাইপের জন্য রড প্রস্তাব করে এবং সেগুলো 04 Objects-এ প্রয়োগ করে। আর্গুমেন্ট: অ্যানালাইসিস মডেল (URI); ডিফল্টভাবে প্রজেক্টেরটি।"
 		},
 		"vs/workbench/contrib/saengineFem/electron-browser/femAnalysisRunner": {
-			"femRuntime.ok": "SAEngine ব্যাকএন্ড প্রস্তুত: Python {0}, OpenSeesPy {1}, opensees-studio {2} ({3})।",
 			"femRun.busy": "এই মডেলের অ্যানালাইসিস ইতিমধ্যে রান হচ্ছে।",
 			"femRun.invalid": "মডেলটির অ্যানালাইসিস করা যাচ্ছে না: {0}",
 			"femRun.noCases": "মডেলে কোনো অ্যানালাইসিস কেস নির্ধারণ করা নেই।",
@@ -2815,8 +2818,6 @@
 			"femRun.lastCaseFinished": "{0} শেষ: ফলাফল সংরক্ষণ করা হচ্ছে",
 			"femRun.starting": "সলভার চালু করা হচ্ছে",
 			"femRun.progressTitle": "অ্যানালাইসিস রান হচ্ছে",
-			"femRuntime.failed": "SAEngine Python ব্যাকএন্ড পাওয়া যাচ্ছে না ({0}): {1}। \"{2}\"-কে saengine ইনস্টল করা একটি Python 3.12 ইন্টারপ্রেটারে সেট করুন।",
-			"femRuntime.openSetting": "সেটিং খুলুন",
 			"femRun.showLog": "লগ দেখান",
 			"femRun.tablesHint": "ফলাফলের টেবিলগুলো FEM ভিউয়ের Result Tables-এ আছে।"
 		},
@@ -2941,7 +2942,6 @@
 			"femRun.deriving": "অ্যানালাইসিস মডেল তৈরি করা হচ্ছে",
 			"femRun.deriveFailed": "অ্যানালাইসিস মডেল আবার তৈরি করা যায়নি: {0}",
 			"runAll.stopTooltip": "সব রান থামান (চলমান ধাপ থামানো হয়; ইঞ্জিন এতে কাজ করলে রিস্টার্ট হয়)",
-			"restartEngine.done": "SAEngine ইঞ্জিন থামানো হয়েছে; পরের অনুরোধে এটি আবার চালু হবে।",
 			"femRunSelectedCases.noModel": "অ্যানালাইসিস রান করতে একটি .osmodel ফাইল খুলুন।",
 			"engineBusy.status": "ইঞ্জিন ব্যস্ত {0} s",
 			"engineBusy.tooltip": "SAEngine ইঞ্জিন একটি অনুরোধে ({0}) {1} s ধরে কাজ করছে। রিস্টার্ট করতে ক্লিক করুন: অনুরোধটি থামানো হবে এবং পরেরটি নতুন ইঞ্জিন চালু করবে।",
@@ -2951,17 +2951,12 @@
 			"saengine.category": "SAEngine",
 			"runAll.stop": "সব রান থামান",
 			"runAll.stopShort": "থামান",
-			"restartEngine": "ইঞ্জিন রিস্টার্ট করুন",
 			"femRunSelectedCases": "নির্বাচিত অ্যানালাইসিস কেস রান করুন...",
 			"femShowLog": "অ্যানালাইসিস লগ দেখান",
 			"runAll": "সব রান করুন"
 		},
 		"vs/workbench/contrib/saengineFem/electron-browser/saengineFem.contribution": {
 			"saengine.configurationTitle": "SAEngine",
-			"saengine.python.path": "`saengine` এবং `opensees-studio` প্যাকেজ ইনস্টল করা Python 3.12 ইন্টারপ্রেটার। খালি থাকলে, ইনস্টল করা SAEngine তার সাথে দেওয়া Python (`resources/python`) ব্যবহার করে, এবং সোর্স থেকে চালানো SAEngine তার পাশের `.venv` ব্যবহার করে।",
-			"saengine.map.tileUrl": "1 Soil Report-এর সাইট ম্যাপের ম্যাপ টাইলের ঠিকানা, `{z}`, `{x}` ও `{y}` সহ (যেমন `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, যা ডিফল্ট)। OpenStreetMap-এর টাইল © OpenStreetMap contributors (ODbL) এবং এর [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) অনুযায়ী শুধু হালকা ব্যবহারের জন্য: SAEngine অ্যাট্রিবিউশন দেখায়, নিজের পরিচয় দেয় এবং টাইল ক্যাশ করতে দেয়। বেশি ব্যবহার, পুরো অফিসে ইনস্টলেশন বা অফলাইন কাজের জন্য নিজের টাইল সার্ভার বা কোনো বাণিজ্যিক প্রোভাইডার ব্যবহার করুন এবং এখানে তার ঠিকানা ও অ্যাট্রিবিউশন সেট করুন। সংযোগ না থাকলে ম্যাপে শুধু কোঅর্ডিনেট ও ভবনের আউটলাইন দেখায়।",
-			"saengine.map.tileAttribution": "`#saengine.map.tileUrl#`-এর টাইল OpenStreetMap না হলে সাইট ম্যাপে দেখানো অ্যাট্রিবিউশন (OpenStreetMap-এর টাইলের জন্য তার নিজের অ্যাট্রিবিউশন সবসময় দেখানো হয়)।",
-			"saengine.qgis.program": "**QGIS-এ খুলুন** যে QGIS চালু করে (`qgis-bin.exe`, `qgis-ltr-bin.exe` বা OSGeo4W-এর `qgis.bat`-এর পূর্ণ পাথ)। খালি থাকলে, ইনস্টল করা QGIS খোঁজা হয় (Windows আনইনস্টল এন্ট্রি, Program Files ও OSGeo4W-এ)। QGIS SAEngine-এর অংশ নয়।",
 			"femAnalysisOutput": "SAEngine অ্যানালাইসিস",
 			"femRunAnalysis.noModel": "অ্যানালাইসিস রান করতে একটি .osmodel ফাইল খুলুন।",
 			"structure.scriptTrust": "মডেল স্ক্রিপ্ট এই প্রজেক্টের Python কোড চালায়। এর লেখকদের বিশ্বাস করলেই কেবল এগুলো চালান।",
@@ -2971,8 +2966,7 @@
 			"drawings.issuing": "ড্রয়িং ইস্যু করা হচ্ছে",
 			"drawings.writingDwg": "DWG ড্রয়িং লেখা হচ্ছে",
 			"saengine.category": "SAEngine",
-			"femRunAnalysis": "অ্যানালাইসিস রান করুন",
-			"femCheckRuntime": "Python রানটাইম চেক করুন"
+			"femRunAnalysis": "অ্যানালাইসিস রান করুন"
 		},
 		"vs/workbench/contrib/saengineLibrary/browser/buildingEditor": {
 			"element.columns": "কলাম",
@@ -6187,6 +6181,12 @@
 			"editorFrame.helpDefault": "এই পার্ট ধাপে ধাপে কীভাবে কাজ করে তা ইউজার ম্যানুয়ালে আছে।",
 			"editorFrame.learnMore": "ইউজার ম্যানুয়ালে আরও জানুন"
 		},
+		"vs/workbench/contrib/saengineProject/browser/exports.contribution": {
+			"saengine.showExports": "এক্সপোর্ট",
+			"saengineDrawingPreview": "SAEngine ড্রয়িং শিট",
+			"saengine.category": "SAEngine",
+			"saengineExportsEditor": "SAEngine এক্সপোর্ট"
+		},
 		"vs/workbench/contrib/saengineProject/browser/exportsEditor": {
 			"exports.e2kNoAnswer": "ব্যাকএন্ড জানায়নি ফাইলটি কোথায় লেখা হয়েছে।",
 			"exports.revealFolder": "এক্সপোর্ট ফোল্ডার খুলুন",
@@ -6733,8 +6733,6 @@
 		"vs/workbench/contrib/saengineProject/browser/saengineNavigator.contribution": {
 			"projectViewIcon": "SAEngine প্রজেক্ট সাইডবারের ভিউ আইকন।",
 			"saengineOverviewEditor": "SAEngine প্রজেক্ট ওভারভিউ",
-			"saengineExportsEditor": "SAEngine এক্সপোর্ট",
-			"saengineDrawingPreview": "SAEngine ড্রয়িং শিট",
 			"saenginePlaceholderEditor": "SAEngine পার্ট (এখনো তৈরি হয়নি)",
 			"placeholderEditor.label": "SAEngine পার্ট",
 			"placeholderEditor.detail": "SAEngine",
@@ -6745,7 +6743,6 @@
 			"project": "প্রজেক্ট",
 			"showProject": "প্রজেক্ট",
 			"projectParts": "পার্ট",
-			"saengine.showExports": "এক্সপোর্ট",
 			"openPlannedFeature": "পরিকল্পিত ফিচার খুলুন",
 			"showPlannedFeatures": "পরিকল্পিত ফিচার দেখান",
 			"projectMenu": "প্রজেক্ট",
@@ -6768,15 +6765,13 @@
 			"saengine.developerMode": "ওয়ার্কবেঞ্চের কোড-এডিটর ফিচারগুলো দেখায়: সোর্স কন্ট্রোল, রান ও ডিবাগ, এক্সটেনশন, টেস্টিং, টার্মিনাল, আউটলাইন ও টাইমলাইন, ব্রেডক্রাম্ব এবং টেক্সট এডিটরের স্ট্যাটাস। এটি বন্ধ থাকলে কিছুই মুছে যায় না; শুধু চোখের আড়ালে থাকে।",
 			"saengine.manual.missing": "SAEngine-এর এই বিল্ডে ইউজার ম্যানুয়াল নেই।",
 			"saengine.manual.online": "অনলাইনে পড়ুন",
-			"saengine.runAll.tooltip": "প্রজেক্টের অ্যানালাইসিস ও ডিজাইন রান করুন",
 			"saengine.extensionsAnchor": "এক্সটেনশন",
 			"saengine.openSettings": "সেটিংস",
 			"saengine.category": "SAEngine",
 			"saengine.toggleDeveloperMode": "ডেভেলপার মোড টগল করুন",
 			"saengine.userManual": "ইউজার ম্যানুয়াল",
 			"help": "সাহায্য",
-			"saengine.tutorial": "টিউটোরিয়াল: নমুনা প্রজেক্ট",
-			"saengine.runAll": "সব রান করুন"
+			"saengine.tutorial": "টিউটোরিয়াল: নমুনা প্রজেক্ট"
 		},
 		"vs/workbench/contrib/saengineProject/browser/shareModel": {
 			"share.someone": "কেউ একজন",
@@ -7015,12 +7010,25 @@
 			"versions.restoreRecorded": "এরপর পুনরুদ্ধারটি একটি নতুন ভার্সন হিসেবে সংরক্ষিত হবে; আগের ভার্সনগুলো যেমন আছে তেমনই থাকবে।",
 			"versions.restoreMessage": "{0} পুনরুদ্ধার করবেন?"
 		},
+		"vs/workbench/contrib/saengineProject/electron-browser/engine.contribution": {
+			"saengine.configurationTitle": "SAEngine",
+			"saengine.python.path": "`saengine` এবং `opensees-studio` প্যাকেজ ইনস্টল করা Python 3.12 ইন্টারপ্রেটার। খালি থাকলে, ইনস্টল করা SAEngine তার সাথে দেওয়া Python (`resources/python`) ব্যবহার করে, এবং সোর্স থেকে চালানো SAEngine তার পাশের `.venv` ব্যবহার করে।",
+			"femCheckRuntime": "Python রানটাইম চেক করুন",
+			"saengine.category": "SAEngine",
+			"femRuntime.ok": "SAEngine ব্যাকএন্ড প্রস্তুত: Python {0}, OpenSeesPy {1}, opensees-studio {2} ({3})।",
+			"restartEngine.done": "SAEngine ইঞ্জিন থামানো হয়েছে; পরের অনুরোধে এটি আবার চালু হবে।",
+			"restartEngine": "ইঞ্জিন রিস্টার্ট করুন"
+		},
 		"vs/workbench/contrib/saengineProject/electron-browser/projectBackend.contribution": {
 			"saengine.configurationTitle": "SAEngine",
 			"saengine.versions.author": "কে প্রজেক্টের ভার্সন সংরক্ষণ করেন, `Name <email>` আকারে (ভার্সন-এ ও যেকোনো git ক্লায়েন্টে দেখানো হয়)। খালি থাকলে ভার্সনগুলো \"SAEngine user\" নামে সংরক্ষিত হয়।",
 			"saengine.cad.program": "যে CAD প্রোগ্রামে DXF ড্রয়িং খোলে (এর `.exe`-এর পূর্ণ পাথ)। খালি থাকলে SAEngine-এর সাথে দেওয়া LibreCAD, না থাকলে ইনস্টল করা LibreCAD, তাও না থাকলে Windows যে প্রোগ্রামে DXF ফাইল খোলে সেটি।",
 			"archiveOpener.label": "প্রজেক্ট আর্কাইভ খুলুন",
 			"archiveOpener.detail": "SAEngine"
+		},
+		"vs/workbench/contrib/saengineProject/electron-browser/pythonRuntime": {
+			"femRuntime.failed": "SAEngine Python ব্যাকএন্ড পাওয়া যাচ্ছে না ({0}): {1}। \"{2}\"-কে saengine ইনস্টল করা একটি Python 3.12 ইন্টারপ্রেটারে সেট করুন।",
+			"femRuntime.openSetting": "সেটিং খুলুন"
 		},
 		"vs/workbench/contrib/saengineReport/browser/reportBuild": {
 			"report.writtenHeadline": "লেখা হয়েছে; {0}",
@@ -7924,6 +7932,12 @@
 			"soil.strata.elevation": "এলিভেশন (m)",
 			"soil.strata.distance": "ফেন্স {0} বরাবর দূরত্ব (m)",
 			"soil.strata.blockAria": "{1}টি বোরহোল থেকে {0}টি ইউনিটের 3D স্ট্র্যাটিগ্রাফি"
+		},
+		"vs/workbench/contrib/saengineSoil/electron-browser/soilBackend.contribution": {
+			"saengine.map.tileUrl": "1 Soil Report-এর সাইট ম্যাপের ম্যাপ টাইলের ঠিকানা, `{z}`, `{x}` ও `{y}` সহ (যেমন `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, যা ডিফল্ট)। OpenStreetMap-এর টাইল © OpenStreetMap contributors (ODbL) এবং এর [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) অনুযায়ী শুধু হালকা ব্যবহারের জন্য: SAEngine অ্যাট্রিবিউশন দেখায়, নিজের পরিচয় দেয় এবং টাইল ক্যাশ করতে দেয়। বেশি ব্যবহার, পুরো অফিসে ইনস্টলেশন বা অফলাইন কাজের জন্য নিজের টাইল সার্ভার বা কোনো বাণিজ্যিক প্রোভাইডার ব্যবহার করুন এবং এখানে তার ঠিকানা ও অ্যাট্রিবিউশন সেট করুন। সংযোগ না থাকলে ম্যাপে শুধু কোঅর্ডিনেট ও ভবনের আউটলাইন দেখায়।",
+			"saengine.qgis.program": "**QGIS-এ খুলুন** যে QGIS চালু করে (`qgis-bin.exe`, `qgis-ltr-bin.exe` বা OSGeo4W-এর `qgis.bat`-এর পূর্ণ পাথ)। খালি থাকলে, ইনস্টল করা QGIS খোঁজা হয় (Windows আনইনস্টল এন্ট্রি, Program Files ও OSGeo4W-এ)। QGIS SAEngine-এর অংশ নয়।",
+			"saengine.map.tileAttribution": "`#saengine.map.tileUrl#`-এর টাইল OpenStreetMap না হলে সাইট ম্যাপে দেখানো অ্যাট্রিবিউশন (OpenStreetMap-এর টাইলের জন্য তার নিজের অ্যাট্রিবিউশন সবসময় দেখানো হয়)।",
+			"saengine.configurationTitle": "SAEngine"
 		},
 		"vs/workbench/contrib/saengineStructure/browser/saengineStructure.contribution": {
 			"structureModeler": "SAEngine স্ট্রাকচারাল মডেল 3D",

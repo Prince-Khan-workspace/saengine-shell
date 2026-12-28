@@ -11,11 +11,15 @@ import { localize } from '../../../../nls.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
+import { ISaengineProgram, ownsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { IPartSectionOptions } from '../../../services/saengineProject/common/partSections.js';
 import { IPartStatus, PartState } from '../../../services/saengineProject/common/partStatus.js';
-import { IProjectPart, ISaengineProject } from '../../../services/saengineProject/common/saengineProject.js';
+import { IProjectPart, ISaengineProject, partName } from '../../../services/saengineProject/common/saengineProject.js';
 import { ExportsEditorInput, EXPORTS_SCHEME } from './exportsEditorInput.js';
+import { PlaceholderEditorInput } from './placeholderEditorInput.js';
+
+export { partName };
 
 /*
  * The project's parts as the sidebar and the overview show them: numbered in workflow order
@@ -43,10 +47,6 @@ const GROUPS: readonly { readonly id: string; readonly label: () => string; read
 	{ id: 'analysis', label: () => localize('partGroup.analysis', "Analysis and design"), parts: ['fem', 'substructure'] },
 	{ id: 'outputs', label: () => localize('partGroup.outputs', "Outputs"), parts: ['boq', 'exports'] },
 ];
-
-export function partName(part: IProjectPart): string {
-	return part.folder.replace(/^\d+\s+/, '');
-}
 
 /** The groups of `parts` (a project's parts, in workflow order); a part outside every group gets its own. */
 export function partGroups(parts: readonly IProjectPart[]): IPartGroup[] {
@@ -94,8 +94,14 @@ const FEM_MEMBER_INPUT = 'workbench.input.saengine.femMember';
 const FEM_PROPOSAL_INPUT = 'workbench.input.saengine.femDesignProposal';
 const ARCHITECTURE_INPUT = 'workbench.input.saengine.architecture';
 
-/** The entries under the parts that hold several views (agreed for alpha 7); none for the others. */
-export function partSections(partId: string): readonly IPartSection[] {
+/**
+ * The entries under the parts that hold several views (agreed for alpha 7); none for the others,
+ * nor for a part another program owns (it has one page here).
+ */
+export function partSections(partId: string, program: ISaengineProgram | null | undefined = thisProgram): readonly IPartSection[] {
+	if (!ownsPart(program, partId)) {
+		return [];
+	}
 	switch (partId) {
 		case 'settings': return [
 			{ id: 'code', label: localize('partSection.settingsCode', "Code, Occupancy, Construction, Site"), sections: ['project', 'occupancy', 'construction', 'site'] },
@@ -164,8 +170,8 @@ export function isSectionActive(entry: IPartSection, editor: { readonly typeId: 
 }
 
 /** Whether the active editor is one of a part's own editors without the part's file (results, tables). */
-export function isPartEditor(partId: string, editor: { readonly typeId: string } | undefined): boolean {
-	return !!editor && partSections(partId).some(entry => (entry.command && entry.typeId === editor.typeId) || entry.alsoTypeIds?.includes(editor.typeId));
+export function isPartEditor(partId: string, editor: { readonly typeId: string } | undefined, program: ISaengineProgram | null | undefined = thisProgram): boolean {
+	return !!editor && partSections(partId, program).some(entry => (entry.command && entry.typeId === editor.typeId) || entry.alsoTypeIds?.includes(editor.typeId));
 }
 
 /**
@@ -177,11 +183,12 @@ export function editorPartId(
 	parts: readonly IProjectPart[],
 	editor: { readonly typeId: string } | undefined,
 	resource: URI | undefined,
+	program: ISaengineProgram | null | undefined = thisProgram,
 ): string | undefined {
 	if (!project || !editor) {
 		return undefined;
 	}
-	const own = parts.find(part => isPartEditor(part.id, editor));
+	const own = parts.find(part => isPartEditor(part.id, editor, program));
 	if (own) {
 		return own.id;
 	}
@@ -213,13 +220,21 @@ export function registerPartEditor(partId: string, editorId: string): IDisposabl
 	});
 }
 
+/** Opens the page of a part another program owns. */
+async function openForeignPart(project: ISaengineProject, part: IProjectPart, editorService: IEditorService, preserveFocus: boolean | undefined): Promise<void> {
+	const page = new PlaceholderEditorInput(partResource(project, part) ?? joinPath(project.root, part.folder), part.id);
+	await editorService.openEditor(page, { pinned: true, preserveFocus });
+}
+
 /** Opens `entry` of `part`. */
 export async function openPartSection(project: ISaengineProject, part: IProjectPart, entry: IPartSection, services: {
 	readonly editorService: IEditorService;
 	readonly commandService: ICommandService;
 }, options?: { readonly preserveFocus?: boolean }): Promise<void> {
 	const resource = partResource(project, part);
-	if (entry.command) {
+	if (!ownsPart(thisProgram, part.id)) {
+		await openForeignPart(project, part, services.editorService, options?.preserveFocus);
+	} else if (entry.command) {
 		await services.commandService.executeCommand(entry.command);
 	} else if (resource) {
 		const section: IPartSectionOptions = { pinned: true, preserveFocus: options?.preserveFocus, override: entry.editorId ?? partEditorIds.get(part.id), section: entry.sections?.[0] };
@@ -305,7 +320,8 @@ export function appendProjectPath(parent: HTMLElement, root: URI, userHome: URI 
 /**
  * Opens the editor of a part: its main file, with the editor registered for it. Part 11 has no
  * main file: it opens the exports page. Parts open as preview tabs, so browsing the parts reuses
- * one tab; a tab is kept once it is edited or double-clicked (G14).
+ * one tab; a tab is kept once it is edited or double-clicked (G14). A part another program owns
+ * opens on the page that leads there.
  */
 export async function openPart(project: ISaengineProject, part: IProjectPart, services: {
 	readonly editorService: IEditorService;
@@ -314,7 +330,9 @@ export async function openPart(project: ISaengineProject, part: IProjectPart, se
 	readonly commandService: ICommandService;
 }, options?: { readonly preserveFocus?: boolean }): Promise<void> {
 	const resource = partResource(project, part);
-	if (resource) {
+	if (!ownsPart(thisProgram, part.id)) {
+		await openForeignPart(project, part, services.editorService, options?.preserveFocus);
+	} else if (resource) {
 		await services.editorService.openEditor({ resource, options: { pinned: true, preserveFocus: options?.preserveFocus, override: partEditorIds.get(part.id) } });
 	} else if (part.id === 'exports') {
 		await services.editorService.openEditor(ExportsEditorInput.instance, { pinned: true, preserveFocus: options?.preserveFocus });

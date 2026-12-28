@@ -10,6 +10,7 @@ import { Schemas } from '../../../../../base/common/network.js';
 import { joinPath } from '../../../../../base/common/resources.js';
 import { URI } from '../../../../../base/common/uri.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
+import { ISaengineProgram } from '../../../../../platform/saengine/common/program.js';
 import { ACTIONS_CANCEL_COMMAND, ACTIONS_RUN_COMMAND, describeFailure, IActionsRunRequest, minimalEdit, readBatchResult, readCatalogue, readSteps } from '../../common/saengineActions.js';
 import { actionsWindow, DESIGN_SUMMARY, FLOOR_PLAN_FILE, readText, SETTINGS_FILE, writeText } from './actionsFixture.js';
 
@@ -19,8 +20,8 @@ suite('SAEngine - Actions service', () => {
 
 	const emptyPlan = { schema: 1, grids: { x: [], y: [] }, stories: [], columns: [], beams: [], slabs: [], footings: [], loads: {} };
 
-	async function openProject() {
-		const window = await actionsWindow(store, { project: true });
+	async function openProject(program?: ISaengineProgram) {
+		const window = await actionsWindow(store, { project: true, program });
 		await writeText(window, SETTINGS_FILE, { schema: 1, project: { name: 'Plot' }, site: {} });
 		await writeText(window, FLOOR_PLAN_FILE, emptyPlan);
 		return window;
@@ -229,6 +230,29 @@ suite('SAEngine - Actions service', () => {
 		window.engine.handle = async () => ({ ok: true, results: [{ ok: true, message: 'x' }], changes: { [FLOOR_PLAN_FILE]: '{}\n', '../other/evil.json': '{}' }, failed_step: null });
 		await assert.rejects(() => window.service.run([{ action: 'grid.set' }], { apply: true }), /not a file of the project/);
 		assert.deepStrictEqual(JSON.parse(plan.getValue()), emptyPlan);
+	});
+
+	test('a program neither applies nor runs a batch that changes a part it does not own', async () => {
+		const program = (...parts: string[]): ISaengineProgram => ({ id: 'one', name: 'SAEngine One', parts, homePart: parts[0] });
+		const window = await openProject(program('soil'));
+		const plan = await window.textFiles.open(joinPath(window.root, ...FLOOR_PLAN_FILE.split('/')));
+		const grid = { action: 'grid.set', params: { x: [6000], y: [5000] } };
+		await assert.rejects(() => window.service.run([grid], { apply: true }), /SAEngine One cannot change Floor Plan/);
+		const asked = window.engine.requests.filter(r => r.command === ACTIONS_RUN_COMMAND).length;
+		for (const steps of [[{ action: 'columns.resize', params: { type: 'C500' } }], [{ action: 'run.all' }], [{ action: 'results.summary' }, { action: 'run.all' }]]) {
+			await assert.rejects(() => window.service.run(steps, { apply: true }), /nothing was run/);
+		}
+		assert.deepStrictEqual({
+			plan: JSON.parse(plan.getValue()), disk: JSON.parse(await readText(window, FLOOR_PLAN_FILE)),
+			dirty: window.textFiles.isDirty(plan.uri), runs: window.engine.requests.filter(r => r.command === ACTIONS_RUN_COMMAND).length - asked,
+			preview: (await window.service.run([grid], { apply: false })).ok,
+		}, { plan: emptyPlan, disk: emptyPlan, dirty: false, runs: 0, preview: true });
+
+		const owner = await openProject(program('floorPlan'));
+		assert.deepStrictEqual([
+			(await owner.service.run([grid], { apply: true })).applied,
+			(await owner.service.run([{ action: 'columns.resize', params: { type: 'C500' } }], { apply: true })).ran,
+		], [[FLOOR_PLAN_FILE], true]);
 	});
 
 	test('reading the engine', () => {

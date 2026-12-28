@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { decodeBase64, encodeHex } from '../../../../base/common/buffer.js';
+import { escapeRegExpCharacters } from '../../../../base/common/strings.js';
 
 /**
  * The pure part of SAEngine's update check: which GitHub release is newer than the running
@@ -16,8 +17,13 @@ import { decodeBase64, encodeHex } from '../../../../base/common/buffer.js';
  * newer than any with one), numeric identifiers numerically and below alphanumeric ones.
  */
 
-/** A setup asset of a release: `SAEngine-x64-user-setup-<version>.exe`. */
-export const SETUP_ASSET = /^SAEngine-x64-user-setup-([0-9A-Za-z.\-]+)\.exe$/;
+/** The name SAEngine's own setups start with (product.json `saengineUpdate.setupName`). */
+export const DEFAULT_SETUP_NAME = 'SAEngine';
+
+/** The version in the name of a program's own setup, `<setupName>-x64-user-setup-<version>.exe`; undefined for any other file. */
+export function setupVersion(fileName: string, setupName = DEFAULT_SETUP_NAME): string | undefined {
+	return new RegExp(`^${escapeRegExpCharacters(setupName)}-x64-user-setup-([0-9A-Za-z.\\-]+)\\.exe$`).exec(fileName)?.[1];
+}
 
 /**
  * The running SAEngine version: product.json's `saengineVersion`, which build-installer.ps1 stamps
@@ -111,9 +117,10 @@ export interface IAvailableUpdate {
 /**
  * The newest published release (pre-releases included, drafts never) with a setup and its
  * .sha256 file whose version is newer than `current`; undefined when there is none or when
- * `current` does not parse.
+ * `current` does not parse. A release may hold the setups of several programs: only the one named
+ * `setupName` counts.
  */
-export function pickUpdate(releases: readonly IGitHubRelease[], current: string): IAvailableUpdate | undefined {
+export function pickUpdate(releases: readonly IGitHubRelease[], current: string, setupName = DEFAULT_SETUP_NAME): IAvailableUpdate | undefined {
 	if (!parseVersion(current)) {
 		return undefined;
 	}
@@ -123,11 +130,10 @@ export function pickUpdate(releases: readonly IGitHubRelease[], current: string)
 			continue;
 		}
 		for (const asset of release.assets ?? []) {
-			const match = SETUP_ASSET.exec(asset.name);
-			if (!match) {
+			const version = setupVersion(asset.name, setupName);
+			if (!version) {
 				continue;
 			}
-			const version = match[1];
 			const checksum = release.assets?.find(other => other.name === `${asset.name}.sha256`);
 			// A version that does not parse compares as 0: never offered.
 			if (!checksum || (compareVersions(version, current) ?? 0) <= 0) {

@@ -58,6 +58,8 @@ export function frameOfContainer<T extends { readonly element: HTMLElement }>(fr
 
 // ───────────────────────────── Tables panel ─────────────────────────────
 
+export const TABLES_VIEW_ID = 'saengine.tables';
+
 /** A table shown in a tab of the Tables panel. */
 export interface ISaengineTable extends IDisposable {
 	layout(width: number, height: number): void;

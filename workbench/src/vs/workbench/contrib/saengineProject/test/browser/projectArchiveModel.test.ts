@@ -121,6 +121,21 @@ suite('SAEngine - project archive', () => {
 		});
 	});
 
+	test('an archive names the program of the suite that wrote it', () => {
+		const written = (manifest: object) => archiveSummaryLines(readArchiveManifest({ manifest }), 'frame.civil')[1];
+		assert.deepStrictEqual([
+			written({ saengineVersion: '0.0.54', program: { name: 'SAEngine Soil', version: '0.1.0' } }),
+			written({ saengineVersion: '0.0.54', program: { name: 'SAEngine Soil' } }),
+			written({ program: { name: 'SAEngine Soil', version: '0.1.0' } }),
+			written({ saengineVersion: '0.0.54', program: { version: '0.1.0' } }),
+		], [
+			'Written by SAEngine Soil 0.1.0 (core 0.0.54)',
+			'Written by SAEngine Soil (core 0.0.54)',
+			'Written by SAEngine Soil 0.1.0',
+			'Written by SAEngine 0.0.54',
+		]);
+	});
+
 	test('a file that is not an archive reads as no parts and its problems', () => {
 		assert.deepStrictEqual(readArchiveManifest({ problems: [{ message: 'Not a zip file.' }] }).parts, []);
 		assert.deepStrictEqual(readArchiveManifest(undefined).problems, []);

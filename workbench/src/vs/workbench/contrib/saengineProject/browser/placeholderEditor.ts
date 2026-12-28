@@ -13,8 +13,11 @@ import { URI } from '../../../../base/common/uri.js';
 import { ITextModel } from '../../../../editor/common/model.js';
 import { ITextModelService } from '../../../../editor/common/services/resolverService.js';
 import { localize } from '../../../../nls.js';
+import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IEditorOptions } from '../../../../platform/editor/common/editor.js';
+import type { ISuiteProgramLocation } from '../../../../platform/saengine/common/femSolver.js';
+import { ownsPart, programOfPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { IStorageService } from '../../../../platform/storage/common/storage.js';
 import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
@@ -23,9 +26,10 @@ import { DEFAULT_EDITOR_ASSOCIATION, IEditorOpenContext } from '../../../common/
 import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { DEVELOPER_MODE_SETTING } from '../../../services/saengineProject/common/developerMode.js';
-import { isPlaceholder } from '../../../services/saengineProject/common/partStatus.js';
-import { ISaengineProjectService, partById } from '../../../services/saengineProject/common/saengineProject.js';
-import { partName } from './projectParts.js';
+import { isPlaceholder, ISaenginePartStatusService } from '../../../services/saengineProject/common/partStatus.js';
+import { ALL_PARTS, ISaengineProjectService, partById } from '../../../services/saengineProject/common/saengineProject.js';
+import { CHOOSE_CODE_PACK_COMMAND, FIND_PROGRAM_COMMAND, OPEN_PROGRAM_COMMAND } from '../common/projectCommands.js';
+import { partName, stateClass, stateText } from './projectParts.js';
 import { PlaceholderEditorInput } from './placeholderEditorInput.js';
 
 /**
@@ -34,6 +38,12 @@ import { PlaceholderEditorInput } from './placeholderEditorInput.js';
  * Every part has its editor now (7 MEP was the last); the page stays for parts added later.
  */
 export const PLACEHOLDER_PARTS: readonly { readonly part: string; readonly description: () => string }[] = [];
+
+/** The parts whose main file opens on this page: those, and the ones another program owns. */
+export const PAGE_PARTS: readonly string[] = [
+	...PLACEHOLDER_PARTS.map(p => p.part),
+	...ALL_PARTS.filter(p => p.mainFile && !ownsPart(thisProgram, p.id)).map(p => p.id),
+];
 
 /** What a part's main file holds, for the page. */
 function fileState(text: string | undefined, part: string): 'placeholder' | 'data' {
@@ -52,6 +62,9 @@ function fileState(text: string | undefined, part: string): 'placeholder' | 'dat
  * The calm page of a part that is not built yet: its number and name and one sentence of what
  * it will hold. Developer mode adds "Open as JSON"; a file that already holds data (written by
  * hand or a later version) says so and always offers it, so nothing in it is out of reach.
+ *
+ * In a separate program it is also the page of a part another program owns: how far the part is,
+ * and the way to open it there.
  */
 export class PlaceholderEditor extends EditorPane {
 
@@ -72,6 +85,8 @@ export class PlaceholderEditor extends EditorPane {
 		@ITextModelService private readonly textModelService: ITextModelService,
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 		@IEditorService private readonly editorService: IEditorService,
+		@ICommandService private readonly commandService: ICommandService,
+		@ISaenginePartStatusService private readonly statusService: ISaenginePartStatusService,
 	) {
 		super(PlaceholderEditor.ID, group, telemetryService, themeService, storageService);
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
@@ -80,6 +95,11 @@ export class PlaceholderEditor extends EditorPane {
 			}
 		}));
 		this._register(this.projectService.onDidChangeProject(() => this.render()));
+		this._register(this.statusService.onDidChange(() => {
+			if (this.isForeign()) {
+				this.render();
+			}
+		}));
 	}
 
 	protected createEditor(parent: HTMLElement): void {
@@ -123,6 +143,10 @@ export class PlaceholderEditor extends EditorPane {
 		(this.link ?? this.container).focus();
 	}
 
+	private isForeign(): boolean {
+		return this.input instanceof PlaceholderEditorInput && !ownsPart(thisProgram, this.input.part);
+	}
+
 	private render(): void {
 		const input = this.input as PlaceholderEditorInput | undefined;
 		if (!input || !this.container) {
@@ -139,6 +163,10 @@ export class PlaceholderEditor extends EditorPane {
 			append(heading, $('span.number', undefined, String(index + 1)));
 		}
 		append(heading, $('span.name', undefined, part ? partName(part) : input.part));
+		if (this.isForeign()) {
+			this.renderForeign(page, input);
+			return;
+		}
 		const description = PLACEHOLDER_PARTS.find(p => p.part === input.part)?.description();
 		if (description) {
 			append(page, $('p.description', undefined, description));
@@ -149,15 +177,42 @@ export class PlaceholderEditor extends EditorPane {
 			append(page, $('p.note', undefined, localize('placeholder.hasData', "This file already holds data that this version cannot show yet.")));
 		}
 		if (hasData || this.configurationService.getValue<boolean>(DEVELOPER_MODE_SETTING) === true) {
-			const link = this.link = append(page, $<HTMLAnchorElement>('a.open-json', { role: 'button', tabIndex: 0 }, localize('placeholder.openJson', "Open as JSON")));
-			const open = () => void this.openAsJson(input);
-			this.renderDisposables.add(addDisposableListener(link, EventType.CLICK, open));
-			this.renderDisposables.add(addDisposableListener(link, EventType.KEY_DOWN, e => {
-				if (e.key === 'Enter' || e.key === ' ') {
-					e.preventDefault();
-					open();
-				}
-			}));
+			this.link = this.renderLink(page, localize('placeholder.openJson', "Open as JSON"), () => this.openAsJson(input));
+		}
+	}
+
+	private renderLink(page: HTMLElement, label: string, run: () => Promise<unknown>): HTMLElement {
+		const link = append(page, $<HTMLAnchorElement>('a.open-json', { role: 'button', tabIndex: 0 }, label));
+		this.renderDisposables.add(addDisposableListener(link, EventType.CLICK, () => void run()));
+		this.renderDisposables.add(addDisposableListener(link, EventType.KEY_DOWN, e => {
+			if (e.key === 'Enter' || e.key === ' ') {
+				e.preventDefault();
+				void run();
+			}
+		}));
+		return link;
+	}
+
+	/** The page of a part another program owns. */
+	private renderForeign(page: HTMLElement, input: PlaceholderEditorInput): void {
+		const owner = programOfPart(input.part);
+		const status = this.statusService.statuses.find(s => s.part === input.part);
+		append(page, $('p.state', undefined, $(`span.sa-state-dot.${stateClass(status?.state)}`), stateText(status)));
+		append(page, $('p.description', undefined, localize('placeholder.foreign', "This part is made in {0}. {1} reads it but does not change it.", owner?.name ?? 'SAEngine', thisProgram!.name)));
+		if (owner && CommandsRegistry.getCommand(OPEN_PROGRAM_COMMAND)) {
+			const button = this.link = append(page, $<HTMLButtonElement>('button.open-in', { type: 'button' }, localize('placeholder.openIn', "Open in {0}", owner.name)));
+			this.renderDisposables.add(addDisposableListener(button, EventType.CLICK, () => void this.commandService.executeCommand(OPEN_PROGRAM_COMMAND, owner.id, input.part)));
+			void this.commandService.executeCommand<ISuiteProgramLocation>(FIND_PROGRAM_COMMAND, owner.id).then(found => {
+				button.textContent = found ? localize('placeholder.openIn', "Open in {0}", found.name) : localize('placeholder.get', "Get {0}", owner.name);
+			});
+		}
+		const links = append(page, $('.links'));
+		if (input.part === 'settings' && CommandsRegistry.getCommand(CHOOSE_CODE_PACK_COMMAND)) {
+			this.renderLink(links, localize('placeholder.codePack', "Choose Design Code..."), () => this.commandService.executeCommand(CHOOSE_CODE_PACK_COMMAND));
+		}
+		if (partById(input.part)?.mainFile) {
+			const link = this.renderLink(links, localize('placeholder.viewJson', "View as JSON"), () => this.openAsJson(input));
+			this.link ??= link;
 		}
 	}
 
@@ -175,7 +230,7 @@ export function placeholderPartOf(resource: URI | undefined, root: URI | undefin
 	if (!resource || !root) {
 		return undefined;
 	}
-	for (const { part } of PLACEHOLDER_PARTS) {
+	for (const part of PAGE_PARTS) {
 		const definition = partById(part);
 		if (definition?.mainFile && isEqual(resource, joinPath(root, definition.folder, definition.mainFile))) {
 			return part;

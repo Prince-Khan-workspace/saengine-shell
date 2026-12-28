@@ -18,7 +18,8 @@ import { authenticodeProblem, authenticodeSignature } from './authenticode.js';
 import { generateUuid } from '../../../base/common/uuid.js';
 import { localize } from '../../../nls.js';
 import { ILogService } from '../../log/common/log.js';
-import { FemRunEvent, IFemBackendInfo, IFemCaseResults, IFemProjectValidation, IFemResultList, IFemResultView, IFemRunEventMessage, IBuildingIfc, IBuildingIfcRequest, IFemDerivation, IFemDeriveRequest, IGeneratedBuilding, ILibraryProblem, LibraryFileKind, IFemRunExit, IFemRunRequest, IFemSolverService, IEngineBusy, IEngineJob, IStructureEdit, IStructureGeometry, IStructureScriptResult, StructureGeometryResult, IBoqComputation, IBoqComputeRequest, IReportBuild, IReportBuildOptions, IReportTemplates, ISoilBearing, ISoilBearingRequest, ISoilExport, ISoilImport, ISoilSources, ISoilTemplate, ISubstructureMigration, IMepServiceParams, MepServiceMethod, ICadOpenRequest, ICadOpenResult, ICadProgram, ISetupRunRequest, ISetupRunResult, SETUP_COMPONENTS, ProjectPlatformMethod, EngineMethod, IQgisOpenRequest, IQgisOpenResult } from '../common/femSolver.js';
+import { FemRunEvent, IFemBackendInfo, IFemCaseResults, IFemProjectValidation, IFemResultList, IFemResultView, IFemRunEventMessage, IBuildingIfc, IBuildingIfcRequest, IFemDerivation, IFemDeriveRequest, IGeneratedBuilding, ILibraryProblem, LibraryFileKind, IFemRunExit, IFemRunRequest, IFemSolverService, IEngineBusy, IEngineJob, IStructureEdit, IStructureGeometry, IStructureScriptResult, StructureGeometryResult, IBoqComputation, IBoqComputeRequest, IReportBuild, IReportBuildOptions, IReportTemplates, ISoilBearing, ISoilBearingRequest, ISoilExport, ISoilImport, ISoilSources, ISoilTemplate, ISubstructureMigration, IMepServiceParams, MepServiceMethod, ICadOpenRequest, ICadOpenResult, ICadProgram, ISetupRunRequest, ISetupRunResult, SETUP_COMPONENTS, ProjectPlatformMethod, EngineMethod, IQgisOpenRequest, IQgisOpenResult, ISuiteProgramLocation, ISuiteStartRequest } from '../common/femSolver.js';
+import { findSuiteProgram, startSuiteProgram } from './suitePrograms.js';
 
 interface IRun {
 	readonly child: cp.ChildProcess;
@@ -406,6 +407,14 @@ export class FemSolverService extends Disposable implements IFemSolverService {
 				resolve({ ok: true, pid: child.pid });
 			});
 		});
+	}
+
+	suiteProgram(id: string): Promise<ISuiteProgramLocation | undefined> {
+		return findSuiteProgram(id);
+	}
+
+	startSuiteProgram(request: ISuiteStartRequest): Promise<string | undefined> {
+		return startSuiteProgram(request);
 	}
 
 	engine(python: string, method: EngineMethod, params: object): Promise<unknown> {

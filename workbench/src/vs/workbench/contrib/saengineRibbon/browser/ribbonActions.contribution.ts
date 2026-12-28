@@ -9,6 +9,8 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize, localize2 } from '../../../../nls.js';
 import { Action2, MenuId, MenuRegistry, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { ContextKeyExpr, ContextKeyExpression } from '../../../../platform/contextkey/common/contextkey.js';
+import { ownsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
+import { stageCount } from '../../../services/saengineProject/common/projectStages.js';
 import { ProjectStageBar } from '../../saengineProject/browser/projectStageBar.js';
 import {
 	catalogTabMenu,
@@ -312,16 +314,19 @@ for (const [key, priority] of GROUP_PRIORITIES) {
 	registerRibbonGroupPriority(key, priority);
 }
 
-registerRibbonCustomGroup({
-	tabId: 'home',
-	group: '3_Workflow',
-	label: localize('ribbon.grp.workflow', "Workflow"),
-	render: (container, instantiationService) => {
-		const stageBar = instantiationService.createInstance(ProjectStageBar);
-		container.appendChild(stageBar.element);
-		return stageBar;
-	},
-});
+// The stages lead from part to part: a program with one of them has no use for the bar.
+if (stageCount(part => ownsPart(thisProgram, part)) > 1) {
+	registerRibbonCustomGroup({
+		tabId: 'home',
+		group: '3_Workflow',
+		label: localize('ribbon.grp.workflow', "Workflow"),
+		render: (container, instantiationService) => {
+			const stageBar = instantiationService.createInstance(ProjectStageBar);
+			container.appendChild(stageBar.element);
+			return stageBar;
+		},
+	});
+}
 
 // Parts and Workflow open other windows, which the project tree already does: they show only on the
 // Overview (no editor), so an editor's Home tab holds that window's own tools.

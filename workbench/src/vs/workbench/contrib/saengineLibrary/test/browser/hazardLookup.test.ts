@@ -9,7 +9,8 @@ import { CommandsRegistry, ICommandService } from '../../../../../platform/comma
 import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
 import { IConfirmation, IConfirmationResult, IDialogService } from '../../../../../platform/dialogs/common/dialogs.js';
 import { IProgressService } from '../../../../../platform/progress/common/progress.js';
-import { ALLOW_HAZARD_LOOKUP_SETTING, applyHazardValues, HAZARD_LOOKUP_COMMAND, HAZARD_OFFERS_COMMAND, hazardSourceSummary, IHazardLookupServices, lookUpHazardValues, readHazardOffers } from '../../browser/hazardLookup.js';
+import { applyHazardValues, hazardSourceSummary, IHazardLookupServices, lookUpHazardValues, readHazardOffers } from '../../browser/hazardLookup.js';
+import { ALLOW_HAZARD_LOOKUP_SETTING, HAZARD_LOOKUP_COMMAND, HAZARD_OFFERS_COMMAND } from '../../../saengineProject/common/projectCommands.js';
 
 /*
  * Alpha 9 C22: the online hazard lookup's UI side, with the backend and the dialogs stubbed (no

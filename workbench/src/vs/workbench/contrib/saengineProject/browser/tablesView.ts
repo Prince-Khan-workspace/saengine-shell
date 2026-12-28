@@ -30,7 +30,7 @@ import { Extensions as ViewExtensions, IViewContainersRegistry, IViewDescriptorS
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { ISaengineProjectService } from '../../../services/saengineProject/common/saengineProject.js';
 import { IViewsService } from '../../../services/views/common/viewsService.js';
-import { activeTableId, ISaengineTable, ISaengineTableDescriptor, SaengineTableRegistry } from './modelLayoutModel.js';
+import { activeTableId, ISaengineTable, ISaengineTableDescriptor, SaengineTableRegistry, TABLES_VIEW_ID } from './modelLayoutModel.js';
 import { editorPartId } from './projectParts.js';
 
 /*
@@ -38,10 +38,10 @@ import { editorPartId } from './projectParts.js';
  * and whatever a part registers), each filtered on the storey the model view shows and
  * selecting what the model view, the Properties panel and the Model Explorer show
  * (modelSelection.ts). A part registers its table with `SaengineTables.register`; the table
- * itself stays the part's (the Members Table editor and its tab are one implementation).
+ * itself stays the part's (the Members Table editor and its tab are one implementation). Loaded
+ * by the parts that register a table: a program without one has no Tables panel.
  */
 
-export const TABLES_VIEW_ID = 'saengine.tables';
 export const TABLES_VIEW_CONTAINER_ID = 'workbench.panel.saengineTables';
 
 /** The tables of the Tables panel: a part registers its own with `SaengineTables.register`. */

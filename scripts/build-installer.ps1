@@ -357,6 +357,9 @@ if ($memory -lt 16GB - 1GB) {
 }
 $packageJson = Get-Content (Join-Path $workbench 'package.json') -Raw | ConvertFrom-Json
 $product = Get-Content (Join-Path $workbench 'product.json') -Raw | ConvertFrom-Json
+# The first part of the published file names; the update check looks for it.
+$setupName = $product.saengineUpdate.setupName
+if (-not $setupName) { throw "product.json has no saengineUpdate.setupName." }
 # Uncommitted changes, untracked files included: bundle-python.ps1 ships only git-tracked backend
 # files, but the app build compiles whatever is in workbench\ and packages\. The build outputs
 # themselves (until .gitignore lists them) do not count.
@@ -503,7 +506,7 @@ $longest = Get-ChildItem -LiteralPath $appDir -Recurse -File -Force |
 $longestRelative = $longest.FullName.Length - $appPrefix
 Write-Host "Longest path inside the app: $longestRelative characters ($($longest.FullName.Substring($appPrefix)))"
 if ($longestRelative -gt 185) {
-    throw "A path inside the app is $longestRelative characters long; installs into %LOCALAPPDATA%\Programs\SAEngine would exceed MAX_PATH for longer user names. Prune it before building the setup."
+    throw "A path inside the app is $longestRelative characters long; installs into %LOCALAPPDATA%\Programs\$($product.win32DirName) would exceed MAX_PATH for longer user names. Prune it before building the setup."
 }
 
 Write-Step 'Checking that the packaged app contains the SAEngine viewer bundles'
@@ -593,7 +596,7 @@ $libreDWGManifest = Join-Path $appLibreDWG 'SAENGINE-BUNDLE.json'
 
 # --- 4. Notices ------------------------------------------------------------------------------
 Write-Step 'Writing THIRD_PARTY_NOTICES.txt and LICENSE.txt'
-$sourcesName = "$($product.nameShort)-$Version-third-party-sources"
+$sourcesName = "$setupName-$Version-third-party-sources"
 Copy-Item -LiteralPath (Join-Path $repoRoot 'LICENSE') -Destination (Join-Path $appDir 'LICENSE.txt') -Force
 Invoke-Native (Join-Path $appPython 'python.exe') @('-I', '-B', (Join-Path $installerScripts 'write_notices.py'),
     '--out', (Join-Path $appDir 'THIRD_PARTY_NOTICES.txt'), '--version', $Version, '--commit', $commit,
@@ -621,7 +624,7 @@ if (-not $SkipSetup) {
     $built = Get-ChildItem -LiteralPath $setupDir -Filter '*.exe' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if (-not $built) { throw "Inno Setup produced no setup in $setupDir." }
     $null = New-Item -ItemType Directory -Path $distDir -Force
-    $setupFile = Join-Path $distDir "$($product.nameShort)-x64-user-setup-$Version.exe"
+    $setupFile = Join-Path $distDir "$setupName-x64-user-setup-$Version.exe"
     Copy-Item -LiteralPath $built.FullName -Destination $setupFile -Force
     Invoke-SigningHook -Stage 'setup' -Path $setupFile
     $hash = (Get-FileHash -LiteralPath $setupFile -Algorithm SHA256).Hash.ToLowerInvariant()

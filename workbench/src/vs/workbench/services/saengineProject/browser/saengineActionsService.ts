@@ -16,7 +16,9 @@ import { localize } from '../../../../nls.js';
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
 import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
+import { IProductService } from '../../../../platform/product/common/productService.js';
 import { IProgressService, ProgressLocation } from '../../../../platform/progress/common/progress.js';
+import { ISaengineProgram, ownsPart, programOf } from '../../../../platform/saengine/common/program.js';
 import { UndoRedoGroup } from '../../../../platform/undoRedo/common/undoRedo.js';
 import { IFileDialogService } from '../../../../platform/dialogs/common/dialogs.js';
 import { IWorkspaceContextService } from '../../../../platform/workspace/common/workspace.js';
@@ -24,7 +26,7 @@ import { IHostService } from '../../host/browser/host.js';
 import { IPathService } from '../../path/common/pathService.js';
 import { ITextFileService } from '../../textfile/common/textfiles.js';
 import { ACTIONS_APPLY_COMMAND, ACTIONS_CANCEL_COMMAND, ACTIONS_LIST_COMMAND, ACTIONS_RUN_COMMAND, ActionKind, IActionInfo, IActionStep, IActionsOutcome, IActionsRunOptions, IActionsRunRequest, ISaengineActionsService, minimalEdit, PROJECT_CREATE_ACTION, readBatchResult, readCatalogue, stepNames, stepNeedsWrite } from '../common/saengineActions.js';
-import { DEFAULT_PROJECTS_FOLDER, ISaengineProjectService, partById, projectFolderName } from '../common/saengineProject.js';
+import { DEFAULT_PROJECTS_FOLDER, ISaengineProjectService, partById, partName, partOfFile, projectFolderName } from '../common/saengineProject.js';
 
 /**
  * Applies new texts to text models as ONE undo step over every file (Ctrl+Z in any of them, or
@@ -62,6 +64,7 @@ export class SaengineActionsService extends Disposable implements ISaengineActio
 
 	declare readonly _serviceBrand: undefined;
 
+	private readonly program: ISaengineProgram | undefined;
 	private catalogue: Promise<readonly IActionInfo[]> | undefined;
 	/** The models the service changed, kept so their undo stack and unsaved text stay. */
 	private readonly references = new ResourceMap<IReference<IResolvedTextEditorModel>>();
@@ -79,8 +82,10 @@ export class SaengineActionsService extends Disposable implements ISaengineActio
 		@IFileDialogService private readonly fileDialogService: IFileDialogService,
 		@IPathService private readonly pathService: IPathService,
 		@IHostService private readonly hostService: IHostService,
+		@IProductService productService: IProductService,
 	) {
 		super();
+		this.program = programOf(productService);
 		this._register(this.projectService.onDidChangeProject(() => this.releaseAll()));
 	}
 
@@ -108,6 +113,9 @@ export class SaengineActionsService extends Disposable implements ISaengineActio
 			throw new Error(localize('actions.noSteps', "The batch has no steps."));
 		}
 		const write = await this.needsWrite(steps);
+		if (write && options.apply) {
+			await this.checkWritten(steps);
+		}
 		const root = await this.root(steps, write && options.apply);
 		if (!root) {
 			const results = [{ ok: false, message: localize('actions.noLocation', "No folder was chosen for the new project: nothing was created."), created: [], warnings: [], problems: [], written: [] }];
@@ -128,6 +136,28 @@ export class SaengineActionsService extends Disposable implements ISaengineActio
 			return outcome;
 		}
 		return this.runInMemory(root.folder, steps, options);
+	}
+
+	/** Whether a batch may change the files of `part` in this program. Exports take every program's output. */
+	private mayWrite(part: string): boolean {
+		return part === 'exports' || ownsPart(this.program, part);
+	}
+
+	/**
+	 * Refuses steps that may write a part another program owns. The engine writes the files of such
+	 * a batch itself, so this has to be known before it runs.
+	 */
+	private async checkWritten(steps: readonly IActionStep[]): Promise<void> {
+		if (!this.program) {
+			return;
+		}
+		const catalogue = await this.listActions();
+		for (const step of steps) {
+			const info = catalogue.find(i => i.name === step.action);
+			if (info?.kind !== 'query' && !(info?.parts.length && info.parts.every(part => this.mayWrite(part)))) {
+				throw new Error(localize('actions.foreignStep', "{0} cannot run {1}, which may change parts of the project that it only reads; nothing was run.", this.program.name, step.action));
+			}
+		}
 	}
 
 	private async runInMemory(root: URI, steps: readonly IActionStep[], options: IActionsRunOptions): Promise<IActionsOutcome> {
@@ -334,6 +364,10 @@ export class SaengineActionsService extends Disposable implements ISaengineActio
 			const segments = insideProject(path);
 			if (!segments) {
 				throw new Error(localize('actions.outside', "The engine changed {0}, which is not a file of the project; nothing was applied.", path));
+			}
+			const part = partOfFile(segments.join('/'));
+			if (part && !this.mayWrite(part.id)) {
+				throw new Error(localize('actions.foreignPart', "{0} cannot change {1}; nothing was applied.", this.program!.name, partName(part)));
 			}
 			const resource = joinPath(root, ...segments);
 			if (this.references.has(resource) || this.textFileService.files.get(resource) || await this.fileService.exists(resource)) {

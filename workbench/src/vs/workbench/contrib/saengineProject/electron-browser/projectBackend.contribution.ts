@@ -10,21 +10,24 @@ import { localize } from '../../../../nls.js';
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { Extensions as ConfigurationExtensions, ConfigurationScope, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
-import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
+import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { INativeHostService } from '../../../../platform/native/common/native.js';
+import { IProductService } from '../../../../platform/product/common/productService.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { ICadOpenResult, IFemSolverService, ProjectPlatformMethod } from '../../../../platform/saengine/common/femSolver.js';
+import { programOf } from '../../../../platform/saengine/common/program.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { IEditorResolverService, RegisteredEditorPriority } from '../../../services/editor/common/editorResolverService.js';
 import { ISaengineProjectService } from '../../../services/saengineProject/common/saengineProject.js';
 import { ACTIONS_CANCEL_COMMAND, ACTIONS_LIST_COMMAND, ACTIONS_RUN_COMMAND } from '../../../services/saengineProject/common/saengineActions.js';
-import { FemAnalysisRunner } from '../../saengineFem/electron-browser/femAnalysisRunner.js';
 import { ARCHIVE_EXPORT_COMMAND, ARCHIVE_EXTENSION, ARCHIVE_IMPORT_COMMAND, ARCHIVE_INSPECT_COMMAND, CAD_OPEN_COMMAND, CLEAN_DXF_COMMAND, DWG_TO_DXF_COMMAND, OPEN_ARCHIVE_UI_COMMAND, PDF_TO_DXF_COMMAND, POINT_CLOUD_TO_DXF_COMMAND, POINT_CLOUD_VIEW_COMMAND, WORKBOOK_EXPORT_COMMAND, WORKBOOK_IMPORT_COMMAND } from '../browser/projectArchiveModel.js';
 import { ProjectOverviewInput } from '../browser/projectOverviewInput.js';
 import { StartEditorInput } from '../browser/startEditorInput.js';
 import { SHARE_CONNECT_COMMAND, SHARE_DISCONNECT_COMMAND, SHARE_HEARTBEAT_COMMAND, SHARE_JOIN_COMMAND, SHARE_LOCK_COMMAND, SHARE_STATUS_COMMAND, SHARE_SYNC_COMMAND, SHARE_UNLOCK_COMMAND } from '../browser/shareModel.js';
-import { ALLOW_HAZARD_LOOKUP_SETTING, HAZARD_LOOKUP_COMMAND, HAZARD_OFFERS_COMMAND } from '../../saengineLibrary/browser/hazardLookup.js';
-import { VERSIONS_DIFF_COMMAND, VERSIONS_LIST_COMMAND, VERSIONS_MARK_ISSUED_COMMAND, VERSIONS_RESTORE_COMMAND, VERSIONS_SAVE_COMMAND, VERSIONS_STATUS_COMMAND } from '../browser/versionsModel.js';
+import { ALLOW_HAZARD_LOOKUP_SETTING, HAZARD_LOOKUP_COMMAND, HAZARD_OFFERS_COMMAND } from '../common/projectCommands.js';
+import { restorableParts, VERSIONS_DIFF_COMMAND, VERSIONS_LIST_COMMAND, VERSIONS_MARK_ISSUED_COMMAND, VERSIONS_RESTORE_COMMAND, VERSIONS_SAVE_COMMAND, VERSIONS_STATUS_COMMAND } from '../browser/versionsModel.js';
+import { runningVersion } from '../../saengineUpdate/common/updateCheck.js';
+import { resolvePython } from './pythonRuntime.js';
 
 /*
  * The backend of the project archive (`.civil`), the version history and the CAD hand-off: the
@@ -92,7 +95,7 @@ function orThrow(result: object): object {
 }
 
 function call(accessor: ServicesAccessor, method: ProjectPlatformMethod, params: object): Promise<object> {
-	const python = accessor.get(IInstantiationService).createInstance(FemAnalysisRunner).resolvePython();
+	const python = resolvePython(accessor);
 	return accessor.get(IFemSolverService).projectPlatform(python, method, params);
 }
 
@@ -104,6 +107,8 @@ function author(accessor: ServicesAccessor, args: Bag): string | undefined {
 
 CommandsRegistry.registerCommand(ARCHIVE_EXPORT_COMMAND, async (accessor, raw: unknown) => {
 	const args = bag(raw);
+	const product: IProductService & { readonly saengineVersion?: string } = accessor.get(IProductService);
+	const program = programOf(product);
 	return orThrow(await call(accessor, 'project/exportArchive', {
 		projectRoot: args.projectRoot,
 		outPath: args.outPath,
@@ -111,7 +116,9 @@ CommandsRegistry.registerCommand(ARCHIVE_EXPORT_COMMAND, async (accessor, raw: u
 		includeVersions: args.includeVersions === true,
 		includeExports: args.includeExports !== false,
 		note: str(args.note),
-		// No version from here: the backend writes its own, as the design report does (one source).
+		// No SAEngine version from here: the backend writes its own, as the design report does (one
+		// source). A program of the suite has a version besides that one.
+		...(program ? { program: { name: program.name, version: runningVersion(product) } } : {}),
 	}));
 });
 
@@ -172,10 +179,15 @@ CommandsRegistry.registerCommand(VERSIONS_DIFF_COMMAND, async (accessor, raw: un
 
 CommandsRegistry.registerCommand(VERSIONS_RESTORE_COMMAND, async (accessor, raw: unknown) => {
 	const args = bag(raw);
+	const parts = Array.isArray(args.parts) ? args.parts.filter(p => typeof p === 'string') : undefined;
+	const program = programOf(accessor.get(IProductService));
+	if (program && (!parts || restorableParts(parts, program).length < parts.length)) {
+		throw new Error(localize('versions.foreignParts', "{0} restores only the parts it owns.", program.name));
+	}
 	return orThrow(await call(accessor, 'versions/restore', {
 		projectRoot: args.projectRoot,
 		version: args.version,
-		parts: Array.isArray(args.parts) ? args.parts.filter(p => typeof p === 'string') : undefined,
+		parts,
 		author: author(accessor, args),
 		commit: args.commit !== false,
 	}));

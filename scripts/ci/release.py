@@ -151,6 +151,15 @@ def sha256_of(path: Path) -> str:
     return digest.hexdigest()
 
 
+def setup_name(repo: Path) -> str:
+    """The first part of the published file names (product.json ``saengineUpdate.setupName``)."""
+    product = repo / "workbench" / "product.json"
+    if not product.is_file():
+        return "SAEngine"
+    update = json.loads(product.read_text(encoding="utf-8")).get("saengineUpdate", {})
+    return update.get("setupName", "SAEngine")
+
+
 def collect_assets(
     tag: str,
     version: str,
@@ -160,9 +169,10 @@ def collect_assets(
 ) -> tuple[list[Path], Path]:
     """The asset files in ``out`` and the release notes file."""
     dist = repo / "dist"
-    setup = dist / f"SAEngine-x64-user-setup-{version}.exe"
+    name = setup_name(repo)
+    setup = dist / f"{name}-x64-user-setup-{version}.exe"
     checksum = setup.with_name(setup.name + ".sha256")
-    sources = dist / f"SAEngine-{version}-third-party-sources"
+    sources = dist / f"{name}-{version}-third-party-sources"
     for required in (setup, checksum, sources):
         if not required.exists():
             raise ReleaseError(

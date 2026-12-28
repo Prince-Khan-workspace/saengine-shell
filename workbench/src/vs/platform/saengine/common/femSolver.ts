@@ -451,6 +451,23 @@ export interface IEngineBusy {
  * Hosts the SAEngine Python backend (in the shared process): analysis runs through the
  * opensees-studio CLI, and queries through a long-lived `python -m saengine.rpc` server.
  */
+/** Where a program of the suite is on this computer. */
+export interface ISuiteProgramLocation {
+	readonly name: string;
+	readonly exe: string;
+	/** False for SAEngine itself, standing in for a program that is not installed. */
+	readonly separate: boolean;
+}
+
+export interface ISuiteStartRequest {
+	/** The program's id (SUITE_PROGRAMS in program.ts). */
+	readonly id: string;
+	/** The project folder to open. */
+	readonly root?: string;
+	/** The file of the part to show. */
+	readonly file?: string;
+}
+
 export interface IFemSolverService {
 	readonly _serviceBrand: undefined;
 
@@ -669,6 +686,11 @@ export interface IFemSolverService {
 	 * `program: null` when there is no QGIS.
 	 */
 	openInQgis(python: string, request: IQgisOpenRequest): Promise<IQgisOpenResult>;
+
+	/** Another program of the suite, if it can be opened here (`node/suitePrograms.ts`). */
+	suiteProgram(id: string): Promise<ISuiteProgramLocation | undefined>;
+	/** Starts it; answers the problem when it could not be started. */
+	startSuiteProgram(request: ISuiteStartRequest): Promise<string | undefined>;
 }
 
 /**

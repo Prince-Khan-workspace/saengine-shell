@@ -9,11 +9,13 @@ import { DisposableStore } from '../../../../base/common/lifecycle.js';
 import { localize } from '../../../../nls.js';
 import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
+import { IProductService } from '../../../../platform/product/common/productService.js';
 import { IQuickInputService, IQuickPickItem } from '../../../../platform/quickinput/common/quickInput.js';
+import { programOf } from '../../../../platform/saengine/common/program.js';
 import { IProjectVersionsService } from './versionsService.js';
 import { basename } from '../../../../base/common/resources.js';
 import { URI } from '../../../../base/common/uri.js';
-import { hasIssueLabel, IVersionEntry, partLabel, partsSummary, pendingParts, restoreConfirmation, versionName, versionTitle } from './versionsModel.js';
+import { hasIssueLabel, IVersionEntry, partLabel, partsSummary, pendingParts, restorableParts, restoreConfirmation, versionName, versionTitle } from './versionsModel.js';
 
 /** The arguments of the Save Version command: any left out is asked. */
 export interface ISaveVersionCommandArgs {
@@ -34,6 +36,7 @@ export class VersionsFlows {
 		@IQuickInputService private readonly quickInputService: IQuickInputService,
 		@IDialogService private readonly dialogService: IDialogService,
 		@INotificationService private readonly notificationService: INotificationService,
+		@IProductService private readonly productService: IProductService,
 	) { }
 
 	/** Asks the message (and whether it is an issue) and saves the current files as a version. */
@@ -186,7 +189,7 @@ export class VersionsFlows {
 
 	/**
 	 * Restores `version`: the parts that differ from it (all, or those the user picks, or `parts`),
-	 * after a confirmation that names them.
+	 * after a confirmation that names them. A separate program restores its own parts only.
 	 */
 	async restore(version: IVersionEntry, parts?: readonly string[]): Promise<boolean> {
 		// The backend restores (and first keeps) the files on disk. Edits still open in editors would
@@ -216,6 +219,13 @@ export class VersionsFlows {
 		}
 		if (!changed.length) {
 			this.notificationService.info(localize('versions.restoreSame', "The current files are the same as {0}; there is nothing to restore.", versionName(version)));
+			return false;
+		}
+		const program = programOf(this.productService);
+		const others = changed;
+		changed = restorableParts(changed, program);
+		if (program && !changed.length) {
+			this.notificationService.info(localize('versions.restoreOthers', "Only parts that {0} does not change differ from {1}: {2}. Restore them in the program they belong to.", program.name, versionName(version), others.map(p => partLabel(p)).join(', ')));
 			return false;
 		}
 		let chosen = parts ? parts.filter(p => changed.includes(p)) : changed;

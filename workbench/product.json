@@ -34,7 +34,8 @@
 	"licenseFileName": "LICENSE.txt",
 	"reportIssueUrl": "https://github.com/The-Studio-of-Sadiq/SAEngine/issues/new",
 	"saengineUpdate": {
-		"releasesUrl": "https://api.github.com/repos/The-Studio-of-Sadiq/SAEngine/releases?per_page=20"
+		"releasesUrl": "https://api.github.com/repos/The-Studio-of-Sadiq/SAEngine/releases?per_page=20",
+		"setupName": "SAEngine"
 	},
 	"nodejsArtifactFeed": "",
 	"electronArtifactFeed": "",

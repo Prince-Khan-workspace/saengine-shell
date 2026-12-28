@@ -3,7 +3,7 @@
  *  Licensed under the AGPL-3.0-only license. See LICENSE in the repository root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import '../../saengineLibrary/browser/media/modelEditors.css';
+import '../../saengineProject/browser/media/modelEditors.css';
 import './media/mepEditor.css';
 import { $, addDisposableListener, append, clearNode, Dimension, EventType, isHTMLInputElement } from '../../../../base/browser/dom.js';
 import { Action, IAction, Separator, SubmenuAction } from '../../../../base/common/actions.js';

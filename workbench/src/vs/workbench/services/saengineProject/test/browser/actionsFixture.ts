@@ -19,7 +19,9 @@ import { FileService } from '../../../../../platform/files/common/fileService.js
 import { InMemoryFileSystemProvider } from '../../../../../platform/files/common/inMemoryFilesystemProvider.js';
 import { NullLogService } from '../../../../../platform/log/common/log.js';
 import { IFileDialogService, IOpenDialogOptions } from '../../../../../platform/dialogs/common/dialogs.js';
+import { IProductService } from '../../../../../platform/product/common/productService.js';
 import { IProgress, IProgressService, IProgressStep } from '../../../../../platform/progress/common/progress.js';
+import { ISaengineProgram } from '../../../../../platform/saengine/common/program.js';
 import { IWindowOpenable, IOpenWindowOptions } from '../../../../../platform/window/common/window.js';
 import { IHostService } from '../../../host/browser/host.js';
 import { IPathService } from '../../../path/common/pathService.js';
@@ -409,7 +411,7 @@ export class FakeHost {
 }
 
 /** A window with the project at `/projects/Plot` (open, or an empty folder for project.create; `noFolder`: a window without a folder). */
-export async function actionsWindow(disposables: Pick<DisposableStore, 'add'>, options: { readonly project: boolean; readonly noFolder?: boolean }): Promise<IActionsWindow> {
+export async function actionsWindow(disposables: Pick<DisposableStore, 'add'>, options: { readonly project: boolean; readonly noFolder?: boolean; readonly program?: ISaengineProgram }): Promise<IActionsWindow> {
 	const store = disposables.add(new DisposableStore());
 	const root = URI.from({ scheme: Schemas.inMemory, path: '/projects/Plot' });
 	const fileService = store.add(new FileService(new NullLogService()));
@@ -453,8 +455,11 @@ export async function actionsWindow(disposables: Pick<DisposableStore, 'add'>, o
 			host.opened.push(...(Array.isArray(toOpen) ? toOpen : []));
 		}
 	};
+	const productService = new class extends mock<IProductService>() {
+		readonly saengineProgram = options.program;
+	};
 	const workspace = options.noFolder ? new TestContextService(testWorkspace()) : new TestContextService(testWorkspace(root));
-	const service = store.add(new SaengineActionsService(projectService, commandService, textModels, textFiles, fileService, workspace, progressService, fileDialogs, paths, hostService));
+	const service = store.add(new SaengineActionsService(projectService, commandService, textModels, textFiles, fileService, workspace, progressService, fileDialogs, paths, hostService, productService));
 	return { root, fileService, engine, textModels, textFiles, projectService, commandService, service, host };
 }
 

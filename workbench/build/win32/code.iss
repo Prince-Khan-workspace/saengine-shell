@@ -30,14 +30,19 @@
 #define CoreComponent ""
 #endif
 
+// SAEngine: a separate program has its own page, and may want no file types (product.json saengineSetup).
+#ifndef HomeUrl
+#define HomeUrl "https://github.com/The-Studio-of-Sadiq/SAEngine"
+#endif
+
 [Setup]
 AppId={#AppId}
 AppName={#NameLong}
 AppVerName={#NameVersion}
 AppPublisher=SAEngine contributors
-AppPublisherURL=https://github.com/The-Studio-of-Sadiq/SAEngine
-AppSupportURL=https://github.com/The-Studio-of-Sadiq/SAEngine/issues
-AppUpdatesURL=https://github.com/The-Studio-of-Sadiq/SAEngine/releases
+AppPublisherURL={#HomeUrl}
+AppSupportURL={#HomeUrl}/issues
+AppUpdatesURL={#HomeUrl}/releases
 DefaultGroupName={#NameLong}
 AllowNoIcons=yes
 OutputDir={#OutputDir}
@@ -175,7 +180,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "quicklaunchicon"; Description: "{cm:CreateQuickLaunchIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked; OnlyBelowVersion: 0,6.1
 Name: "addcontextmenufiles"; Description: "{cm:AddContextMenuFiles,{#NameShort}}"; GroupDescription: "{cm:Other}"; Flags: unchecked
 Name: "addcontextmenufolders"; Description: "{cm:AddContextMenuFolders,{#NameShort}}"; GroupDescription: "{cm:Other}"; Flags: unchecked
+#ifndef NoFileTypes
 Name: "associatewithfiles"; Description: "{cm:AssociateWithFiles,{#NameShort}}"; GroupDescription: "{cm:Other}"
+#endif
 // SAEngine: {app}\bin holds the saengine command line (bin\saengine.cmd, python -m saengine.cli)
 // and the window launcher bin\saengine-app.cmd. Adding it to PATH is opt-in.
 Name: "addtopath"; Description: "{cm:SAEngineAddToPath}"; GroupDescription: "{cm:Other}"; Flags: unchecked
@@ -247,6 +254,7 @@ Filename: "{app}\{#ExeBasename}.exe"; Description: "{cm:LaunchProgram,{#NameLong
 #define SoftwareClassesRootKey "HKLM"
 #endif
 
+#ifndef NoFileTypes
 Root: {#SoftwareClassesRootKey}; Subkey: "Software\Classes\.ascx\OpenWithProgids"; ValueType: none; ValueName: "{#RegValueName}"; Flags: deletevalue uninsdeletevalue; Tasks: associatewithfiles
 Root: {#SoftwareClassesRootKey}; Subkey: "Software\Classes\.ascx\OpenWithProgids"; ValueType: string; ValueName: "{#RegValueName}.ascx"; ValueData: ""; Flags: uninsdeletevalue; Tasks: associatewithfiles
 Root: {#SoftwareClassesRootKey}; Subkey: "Software\Classes\{#RegValueName}.ascx"; ValueType: string; ValueName: ""; ValueData: "{cm:SourceFile,ASCX}"; Flags: uninsdeletekey; Tasks: associatewithfiles
@@ -1400,6 +1408,7 @@ Root: {#SoftwareClassesRootKey}; Subkey: "Software\Classes\{#RegValueName}Source
 Root: {#SoftwareClassesRootKey}; Subkey: "Software\Classes\{#RegValueName}SourceFile\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#VersionedResourcesFolder}\resources\app\resources\win32\default.ico"
 Root: {#SoftwareClassesRootKey}; Subkey: "Software\Classes\{#RegValueName}SourceFile\shell\open"; ValueType: string; ValueName: ""; ValueData: """{app}\{#ExeBasename}.exe"""
 Root: {#SoftwareClassesRootKey}; Subkey: "Software\Classes\{#RegValueName}SourceFile\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#ExeBasename}.exe"" ""%1"""
+#endif
 
 Root: {#SoftwareClassesRootKey}; Subkey: "Software\Classes\Applications\{#ExeBasename}.exe"; ValueType: none; ValueName: ""; Flags: uninsdeletekey
 Root: {#SoftwareClassesRootKey}; Subkey: "Software\Classes\Applications\{#ExeBasename}.exe\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#VersionedResourcesFolder}\resources\app\resources\win32\default.ico"
@@ -2076,6 +2085,25 @@ begin
     Result := OrigPath + ';' + VSCode
 end;
 
+// SAEngine: the engine and the project store are python.exe processes from the app's own folder.
+// One that outlives the window would keep that folder locked and so half uninstalled.
+procedure StopOwnPython();
+var
+  PythonDir: String;
+  ResultCode: Integer;
+begin
+  PythonDir := ExpandConstant('{app}\{#SAEngineResources}\python\');
+  Log('Stopping the python.exe processes of ' + PythonDir);
+  StringChangeEx(PythonDir, '''', '''''', True);
+  if not ShellExec('', 'powershell.exe',
+    '-NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -Command "' +
+    'Get-CimInstance Win32_Process | ' +
+    'Where-Object { $_.Name -eq ''python.exe'' -and $_.ExecutablePath -and $_.ExecutablePath.StartsWith(''' + PythonDir + ''', [StringComparison]::OrdinalIgnoreCase) } | ' +
+    'ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"',
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    Log('Could not stop them: error ' + IntToStr(ResultCode));
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Path: string;
@@ -2084,6 +2112,8 @@ var
   NewPath: string;
   i: Integer;
 begin
+  if CurUninstallStep = usUninstall then
+    StopOwnPython();
   if not CurUninstallStep = usUninstall then begin
     exit;
   end;

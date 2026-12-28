@@ -28,10 +28,10 @@ import { Registry } from '../../../../platform/registry/common/platform.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { Extensions as ViewExtensions, IViewsRegistry } from '../../../common/views.js';
 import { IPathService } from '../../../services/path/common/pathService.js';
-import { FemAnalysisRunner } from '../../saengineFem/electron-browser/femAnalysisRunner.js';
+import { resolvePython } from '../../saengineProject/electron-browser/pythonRuntime.js';
 import { CAD_PROGRAM_SETTING } from '../../saengineProject/electron-browser/projectBackend.contribution.js';
 import { addComponentLink, COMPONENTS_ADD_COMMAND, COMPONENTS_SHOW_COMMAND, COMPONENTS_STATES_COMMAND, componentContextKey, componentLabel, componentPurpose, componentStateText, EXTENSION_COMPONENTS, ExtensionComponent, IComponentStates, IComponentStatus, readComponentStatus, releasesPage, setupComponents } from '../common/components.js';
-import { compareVersions, parseSha256File, runningVersion, SETUP_ASSET } from '../common/updateCheck.js';
+import { compareVersions, parseSha256File, DEFAULT_SETUP_NAME, runningVersion, setupVersion } from '../common/updateCheck.js';
 
 /*
  * The setup's optional components in the app (../common/components.ts): their states, found
@@ -47,7 +47,7 @@ function extensionStatus(extension: IExtensionDescription | undefined): ICompone
 
 interface ISAEngineProduct {
 	readonly saengineVersion?: string;
-	readonly saengineUpdate?: { readonly releasesUrl?: string };
+	readonly saengineUpdate?: { readonly releasesUrl?: string; readonly setupName?: string };
 	/** Set by the owner once SignPath signs SAEngine (round M7): the certificate's publisher. */
 	readonly saengineSigning?: { readonly publisher?: string };
 }
@@ -58,7 +58,7 @@ function isComponent(value: unknown): value is SetupComponent {
 
 async function componentStates(accessor: ServicesAccessor): Promise<IComponentStates> {
 	const solver = accessor.get(IFemSolverService);
-	const python = accessor.get(IInstantiationService).createInstance(FemAnalysisRunner).resolvePython();
+	const python = resolvePython(accessor);
 	const configured = accessor.get(IConfigurationService).getValue<string>(CAD_PROGRAM_SETTING) || undefined;
 	const logService = accessor.get(ILogService);
 	const extensionService = accessor.get(IExtensionService);
@@ -107,7 +107,8 @@ async function addComponent(accessor: ServicesAccessor, component: SetupComponen
 		return false;
 	}
 	const page = releasesPage(product.saengineUpdate?.releasesUrl);
-	const setupName = `SAEngine-x64-user-setup-${current}.exe`;
+	const program = product.saengineUpdate?.setupName ?? DEFAULT_SETUP_NAME;
+	const setupName = `${program}-x64-user-setup-${current}.exe`;
 	const { result } = await dialogService.prompt<'choose' | 'page' | undefined>({
 		type: Severity.Info,
 		message: localize('components.addTitle', "Add {0}", label),
@@ -151,9 +152,9 @@ async function addComponent(accessor: ServicesAccessor, component: SetupComponen
 		notificationService.error(localize('components.badChecksum', "{0} holds no SHA-256 for {1}.", `${name}.sha256`, name));
 		return false;
 	}
-	const version = SETUP_ASSET.exec(name)?.[1];
+	const version = setupVersion(name, program);
 	if (!version) {
-		notificationService.error(localize('components.notSetup', "{0} is not a SAEngine setup (SAEngine-x64-user-setup-<version>.exe).", name));
+		notificationService.error(localize('components.notSetup', "{0} is not a SAEngine setup ({1}).", name, `${program}-x64-user-setup-<version>.exe`));
 		return false;
 	}
 	if (version !== current) {

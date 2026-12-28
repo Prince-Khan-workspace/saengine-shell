@@ -123,6 +123,8 @@ export function sizeOfEtag(etag: string, mtime: number): number | undefined {
 /** Writes the files the file service must not write itself. */
 export interface IProjectFileWriter {
 	handles(resource: URI): boolean;
+	/** Throws when `resource` may not be deleted, moved away or replaced by another file. */
+	checkRemove(resource: URI): void;
 	/** The time and size of the file written; undefined to leave the write to the file service. */
 	write(resource: URI, content: VSBuffer, base: StoreBase, options?: IWriteFileOptions): Promise<{ readonly mtime: number; readonly size: number } | undefined>;
 }

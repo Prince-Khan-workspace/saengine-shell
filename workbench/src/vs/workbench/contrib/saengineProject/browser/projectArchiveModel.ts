@@ -205,6 +205,8 @@ export interface IArchiveManifest {
 	readonly type?: string;
 	/** The SAEngine version that wrote it. */
 	readonly appVersion?: string;
+	/** The program of the suite that wrote it, with its own version ("SAEngine Soil 0.1.0"). */
+	readonly program?: string;
 	/** When it was written [ms since the epoch]. */
 	readonly created?: number;
 	/** The parts in it (part ids). */
@@ -273,6 +275,8 @@ export function readArchiveManifest(value: unknown): IArchiveManifest {
 	const outer = isBag(value) ? value : {};
 	const m = isBag(outer.manifest) ? outer.manifest : outer;
 	const project = isBag(m.project) ? m.project : {};
+	const program = isBag(m.program) ? m.program : {};
+	const programName = text(program.name);
 	const rawParts = Array.isArray(m.parts) ? m.parts : isBag(m.parts) ? Object.keys(m.parts) : [];
 	const parts: string[] = [];
 	for (const item of rawParts) {
@@ -294,6 +298,7 @@ export function readArchiveManifest(value: unknown): IArchiveManifest {
 		name: text(m.name, project.name, m.projectName, m.project_name),
 		type: text(m.type, project.type),
 		appVersion: text(m.appVersion, m.app_version, m.saengineVersion, m.saengine_version, m.version),
+		...(programName ? { program: [programName, text(program.version)].filter(Boolean).join(' ') } : {}),
 		created: Number.isNaN(createdTime) ? undefined : createdTime,
 		parts,
 		size: num(outer.size, m.size, m.bytes),
@@ -317,7 +322,11 @@ function sentence(message: string): string {
 export function archiveSummaryLines(manifest: IArchiveManifest, fileName: string): string[] {
 	const lines: string[] = [];
 	lines.push(localize('archive.summaryProject', "Project: {0}", manifest.name ?? fileName));
-	if (manifest.appVersion) {
+	if (manifest.program) {
+		lines.push(manifest.appVersion
+			? localize('archive.summaryProgramCore', "Written by {0} (core {1})", manifest.program, manifest.appVersion)
+			: localize('archive.summaryProgram', "Written by {0}", manifest.program));
+	} else if (manifest.appVersion) {
 		lines.push(localize('archive.summaryVersion', "Written by SAEngine {0}", manifest.appVersion));
 	}
 	if (manifest.created !== undefined) {

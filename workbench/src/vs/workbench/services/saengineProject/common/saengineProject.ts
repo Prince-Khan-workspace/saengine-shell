@@ -128,6 +128,17 @@ export function partById(id: string): IProjectPart | undefined {
 	return ALL_PARTS.find(p => p.id === id);
 }
 
+/** The part's name: its folder without the number ("05 Floor Plan" -> "Floor Plan"). */
+export function partName(part: IProjectPart): string {
+	return part.folder.replace(/^\d+\s+/, '');
+}
+
+/** The part whose folder holds the file at `path` (relative to the project, forward slashes). */
+export function partOfFile(path: string): IProjectPart | undefined {
+	const [folder, ...rest] = path.toLowerCase().split('/');
+	return rest.length ? ALL_PARTS.find(p => p.folder.toLowerCase() === folder) : undefined;
+}
+
 export interface IProjectManifest {
 	readonly schema: number;
 	readonly name: string;

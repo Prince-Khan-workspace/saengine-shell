@@ -6,12 +6,12 @@
 import assert from 'assert';
 import { decodeHex, encodeBase64 } from '../../../../../base/common/buffer.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
-import { checksumMatches, compareVersions, IGitHubRelease, parseSha256File, parseVersion, pickUpdate } from '../../common/updateCheck.js';
+import { checksumMatches, compareVersions, IGitHubRelease, parseSha256File, parseVersion, pickUpdate, setupVersion } from '../../common/updateCheck.js';
 
 const HASH = '0cd876d0e3fbfcdcdb85e5019080aca243908f4ad5c3b3c93a55ee9ba154f95b';
 
-function release(tag: string, version: string, options: { draft?: boolean; checksum?: boolean } = {}): IGitHubRelease {
-	const setup = `SAEngine-x64-user-setup-${version}.exe`;
+function release(tag: string, version: string, options: { draft?: boolean; checksum?: boolean; program?: string } = {}): IGitHubRelease {
+	const setup = `${options.program ?? 'SAEngine'}-x64-user-setup-${version}.exe`;
 	const base = `https://github.com/o/r/releases/download/${tag}`;
 	const assets = [
 		{ name: setup, browser_download_url: `${base}/${setup}`, size: 400 },
@@ -72,6 +72,19 @@ suite('SAEngine - update check', () => {
 		assert.strictEqual(pickUpdate([], '0.0.1')?.version, undefined);
 		// Not in API order: the newest version wins, not the first listed.
 		assert.strictEqual(pickUpdate([releases[3], releases[2]], '0.0.1')?.version, '0.0.42-alpha.5');
+	});
+
+	test('offers a program only its own setups', () => {
+		const single = release('Alpha-v7', '0.0.60-alpha.7');
+		const soil = release('soil-v2', '0.2.0-alpha.2', { program: 'SAEngine-Soil' });
+		const both: IGitHubRelease = { ...single, assets: [...soil.assets!, ...single.assets!] };
+
+		assert.strictEqual(pickUpdate([single], '0.0.1', 'SAEngine-Soil'), undefined, 'Soil ignores a SAEngine setup');
+		assert.strictEqual(pickUpdate([soil], '0.0.1'), undefined, 'SAEngine ignores a Soil setup');
+		assert.strictEqual(pickUpdate([soil], '0.0.1', 'SAEngine'), undefined);
+		assert.strictEqual(pickUpdate([both], '0.0.1', 'SAEngine-Soil')?.setupName, 'SAEngine-Soil-x64-user-setup-0.2.0-alpha.2.exe');
+		assert.strictEqual(pickUpdate([both], '0.0.1')?.setupName, 'SAEngine-x64-user-setup-0.0.60-alpha.7.exe');
+		assert.strictEqual(setupVersion('SAEngineXSoil-x64-user-setup-1.0.0.exe', 'SAEngine.Soil'), undefined, 'the name is not a pattern');
 	});
 
 	test('reads the .sha256 file of the setup', () => {

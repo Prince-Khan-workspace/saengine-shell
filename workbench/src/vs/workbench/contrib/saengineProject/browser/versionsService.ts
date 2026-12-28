@@ -13,6 +13,8 @@ import { IConfigurationService } from '../../../../platform/configuration/common
 import { IFileService } from '../../../../platform/files/common/files.js';
 import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
 import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
+import { IProductService } from '../../../../platform/product/common/productService.js';
+import { programOf } from '../../../../platform/saengine/common/program.js';
 import { ISaengineProject, ISaengineProjectService, partById } from '../../../services/saengineProject/common/saengineProject.js';
 import {
 	diffArgs, IVersionDiff, IVersionEntry, IVersionsStatus, markIssuedArgs, readDiff, readStatus, readVersion, readVersions, restoreArgs, saveArgs,
@@ -85,6 +87,7 @@ export class ProjectVersionsService extends Disposable implements IProjectVersio
 		@IFileService private readonly fileService: IFileService,
 		@IWorkingCopyService private readonly workingCopyService: IWorkingCopyService,
 		@IConfigurationService private readonly configurationService: IConfigurationService,
+		@IProductService private readonly productService: IProductService,
 	) {
 		super();
 		this._register(this.workingCopyService.onDidChangeDirty(copy => {
@@ -185,8 +188,10 @@ export class ProjectVersionsService extends Disposable implements IProjectVersio
 
 	async restore(version: string, parts?: readonly string[], allParts?: readonly string[]): Promise<void> {
 		const { projectRoot } = this.root();
+		// A separate program always names its parts: another one may have changed more since `allParts`.
+		const all = programOf(this.productService) ? undefined : allParts;
 		try {
-			orThrow(await this.commandService.executeCommand(VERSIONS_RESTORE_COMMAND, restoreArgs(projectRoot, version, parts, allParts)), ['restored', 'parts', 'files']);
+			orThrow(await this.commandService.executeCommand(VERSIONS_RESTORE_COMMAND, restoreArgs(projectRoot, version, parts, all)), ['restored', 'parts', 'files']);
 		} finally {
 			this.refreshNow();
 		}

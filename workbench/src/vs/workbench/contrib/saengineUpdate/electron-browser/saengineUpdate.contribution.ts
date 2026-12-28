@@ -61,7 +61,7 @@ const NOTES_LIMIT = 900;
 
 interface ISAEngineProduct {
 	readonly saengineVersion?: string;
-	readonly saengineUpdate?: { readonly releasesUrl?: string };
+	readonly saengineUpdate?: { readonly releasesUrl?: string; readonly setupName?: string };
 }
 
 Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).registerConfiguration({
@@ -149,7 +149,7 @@ class SAEngineUpdateService implements ISAEngineUpdateService {
 		const current = this.currentVersion();
 		try {
 			const releases = await this.fetchReleases(releasesUrl);
-			update = pickUpdate(releases, current);
+			update = pickUpdate(releases, current, this.product.saengineUpdate?.setupName);
 			this.logService.info(`[saengine update] running ${current}; newest offered: ${update?.version ?? 'none'}`);
 		} catch (error) {
 			this.logService.warn(`[saengine update] ${error instanceof UpdateCheckError ? error.detail : toErrorMessage(error)}`);

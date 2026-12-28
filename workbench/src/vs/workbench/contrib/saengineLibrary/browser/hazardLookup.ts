@@ -10,6 +10,7 @@ import { CommandsRegistry, ICommandService } from '../../../../platform/commands
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
 import { IProgressService, ProgressLocation } from '../../../../platform/progress/common/progress.js';
+import { ALLOW_HAZARD_LOOKUP_SETTING, HAZARD_LOOKUP_COMMAND, HAZARD_OFFERS_COMMAND } from '../../saengineProject/common/projectCommands.js';
 
 /*
  * Alpha 9 C22: the site's hazard values looked up online by its coordinates. The code pack names
@@ -19,13 +20,6 @@ import { IProgressService, ProgressLocation } from '../../../../platform/progres
  * they are applied. Only the coordinates and the code parameters leave the machine. Used by
  * Project Settings > Site and by the New Project wizard.
  */
-
-/** The global opt-in (application scope: a project's settings cannot turn it on). */
-export const ALLOW_HAZARD_LOOKUP_SETTING = 'saengine.hazard.allowOnlineLookups';
-/** The pack's services and the exact request each would send (no network). */
-export const HAZARD_OFFERS_COMMAND = 'saengine.hazard.offers';
-/** Sends the request the engineer confirmed (refused by the backend without `consent`). */
-export const HAZARD_LOOKUP_COMMAND = 'saengine.hazard.lookup';
 
 /** The settings fields a lookup fills that are spectra (`(T, Sa)` points). */
 const SPECTRUM_TARGETS = new Set(['site.spectral.designSpectrum', 'site.spectral.mcerSpectrum']);

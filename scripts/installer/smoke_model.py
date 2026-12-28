@@ -25,6 +25,10 @@ from pathlib import Path
 
 HEADLESS_MODULES = [
     "saengine.rpc.server",
+    # The server serves whichever of these it finds, so a missing one would go unnoticed.
+    "saengine.rpc.shared",
+    "saengine.rpc.programs.soil",
+    "saengine.rpc.programs.rest",
     "saengine.design.rc",
     "saengine.report.build",
     "opensees_studio.run",

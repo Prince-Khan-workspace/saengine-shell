@@ -604,6 +604,16 @@ def test_test_build_assets_ignore_the_release_folders(tmp_path: Path) -> None:
     assert "Alpha software" in notes.read_text(encoding="utf-8")
 
 
+def test_release_files_carry_the_setup_name_of_the_program(tmp_path: Path) -> None:
+    assert release.setup_name(release.REPO) == "SAEngine"
+    assert release.setup_name(tmp_path) == "SAEngine"
+    (tmp_path / "workbench").mkdir()
+    product = '{"saengineUpdate": {"setupName": "SAEngine-Soil"}}'
+    (tmp_path / "workbench" / "product.json").write_text(product)
+    with pytest.raises(release.ReleaseError, match="SAEngine-Soil-x64-user-setup-0.1.0.exe"):
+        release.collect_assets("", "0.1.0", tmp_path / "out", repo=tmp_path)
+
+
 def fake_release_repo(root: Path, version: str, tag: str) -> None:
     dist = root / "dist"
     (dist / f"SAEngine-{version}-third-party-sources").mkdir(parents=True)

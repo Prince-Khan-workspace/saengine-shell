@@ -73,8 +73,12 @@ foreach ($name in 'SAENGINE_LIBREDWG', 'SAENGINE_ENERGYPLUS', 'SAENGINE_DATA', '
     Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue
 }
 
+# The names of the program under test.
+$product = Get-Content (Join-Path $repoRoot 'workbench\product.json') -Raw | ConvertFrom-Json
+$exeName = "$($product.nameShort).exe"
+
 if (-not $Setup) {
-    $latest = Get-ChildItem -Path (Join-Path $repoRoot 'dist') -Filter 'SAEngine-x64-user-setup-*.exe' -ErrorAction SilentlyContinue |
+    $latest = Get-ChildItem -Path (Join-Path $repoRoot 'dist') -Filter "$($product.saengineUpdate.setupName)-x64-user-setup-*.exe" -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if (-not $latest) { throw 'No setup in dist\: run scripts\build-installer.ps1 first, or pass -Setup.' }
     $Setup = $latest.FullName
@@ -128,8 +132,8 @@ Measure-Step 'silent install' {
         '/MERGETASKS="!runcode,!addtopath,!associatewithfiles,!desktopicon"', "/LOG=`"$(Join-Path $smokeRoot 'setup.log')`"")
     $process = Start-Process -FilePath $Setup -ArgumentList $arguments -Wait -PassThru
     if ($process.ExitCode -ne 0) { throw "The setup exited with $($process.ExitCode); see $smokeRoot\setup.log." }
-    foreach ($file in @('SAEngine.exe', 'resources\app\out\main.js', 'resources\python\python.exe', 'THIRD_PARTY_NOTICES.txt', 'LICENSE.txt',
-            'bin\saengine.cmd', 'bin\saengine-app.cmd')) {
+    foreach ($file in @($exeName, 'resources\app\out\main.js', 'resources\python\python.exe', 'THIRD_PARTY_NOTICES.txt', 'LICENSE.txt',
+            "bin\$($product.applicationName).cmd", "bin\$($product.applicationName)-app.cmd")) {
         if (-not (Test-Path (Join-Path $InstallDir $file))) { throw "The installation lacks $file." }
     }
     # LibreCAD, when this build bundles it: the program, its Qt platform plug-in and its licences.
@@ -206,8 +210,8 @@ if ($components.Count -gt 0) {
 # backend has the command line.
 $cliPackage = Join-Path $InstallDir 'resources\python\Lib\site-packages\saengine\cli'
 if (Test-Path $cliPackage) {
-    Measure-Step 'saengine command line (bin\saengine.cmd --help)' {
-        Invoke-Native (Join-Path $InstallDir 'bin\saengine.cmd') @('--help') 'saengine --help' $smokeRoot
+    Measure-Step "command line (bin\$($product.applicationName).cmd --help)" {
+        Invoke-Native (Join-Path $InstallDir "bin\$($product.applicationName).cmd") @('--help') 'saengine --help' $smokeRoot
     }
 }
 
@@ -249,7 +253,7 @@ try {
 
 # 3. The installed app.
 Measure-Step 'installed app: workbench, FEM viewer bundle, Check Python Runtime' {
-    $exe = Join-Path $InstallDir 'SAEngine.exe'
+    $exe = Join-Path $InstallDir $exeName
     $appArgs = @("`"$project`"", "--user-data-dir=`"$userData`"", "--extensions-dir=`"$extensions`"",
         '--skip-welcome', '--skip-release-notes', '--disable-workspace-trust', "--remote-debugging-port=$DebugPort")
     $app = Start-Process -FilePath $exe -ArgumentList $appArgs -PassThru
@@ -271,7 +275,7 @@ if (-not $KeepInstall) {
         if ($process.ExitCode -ne 0) { throw "The uninstaller exited with $($process.ExitCode)." }
         # The uninstaller finishes in a copy of itself; give it a moment.
         $deadline = (Get-Date).AddSeconds(60)
-        while ((Test-Path (Join-Path $InstallDir 'SAEngine.exe')) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 1 }
+        while ((Test-Path (Join-Path $InstallDir $exeName)) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 1 }
         $left = @(Get-ChildItem -LiteralPath $InstallDir -Recurse -Force -ErrorAction SilentlyContinue)
         if ($left.Count -gt 0) {
             Write-Warning "$($left.Count) file(s) left in $InstallDir after uninstalling, for example $($left[0].FullName)"

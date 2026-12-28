@@ -43,8 +43,8 @@ suite('SAEngine project store', () => {
 
 	const state = (path: string, size: number) => ({ path, revision: 'r', mtime: 5, size, format: null });
 
-	/** A service that speaks the protocol; `answer` undefined drops the connection instead. */
-	async function service(answer: (request: { method: string; params: any }) => object | undefined): Promise<void> {
+	/** A service that speaks the protocol; `answer` undefined drops the connection instead. `refusal` answers every hello. */
+	async function service(answer: (request: { method: string; params: any }) => object | undefined, refusal?: object): Promise<void> {
 		const server = net.createServer(socket => {
 			sockets.add(socket);
 			socket.on('error', () => { });
@@ -55,7 +55,7 @@ suite('SAEngine project store', () => {
 					const request = JSON.parse(text.substring(0, at));
 					text = text.substring(at + 1);
 					const reply = request.method === 'hello'
-						? request.params.token === 'secret' && request.params.root === root ? { result: { files: [state(SETTINGS, 1)] } } : undefined
+						? request.params.token === 'secret' && request.params.root === root ? refusal ?? { result: { files: [state(SETTINGS, 1)] } } : undefined
 						: answer(request);
 					if (!reply) {
 						socket.destroy();
@@ -124,6 +124,20 @@ suite('SAEngine project store', () => {
 		assert.deepStrictEqual(await none.save(SETTINGS, VSBuffer.fromString('{}'), 'any'), { file: state(SETTINGS, 3) });
 	});
 
+	test('passes on why the service refuses this program, and starts no other', async () => {
+		const error = { code: 'other-protocol', message: 'Update both.' };
+		await service(() => undefined, { error });
+		let starts = 0;
+		const client = connection(async () => { starts++; });
+		for (let i = 0; i < 2; i++) {
+			assert.deepStrictEqual(await client.save(SETTINGS, VSBuffer.fromString('{}'), 'any'), { error });
+		}
+		assert.strictEqual(starts, 0);
+		// The other programs have closed the project since: saved without a restart.
+		await service(() => ({ result: { files: [state(SETTINGS, 3)] } }));
+		assert.deepStrictEqual(await client.save(SETTINGS, VSBuffer.fromString('{}'), 'any'), { file: state(SETTINGS, 3) });
+	});
+
 	test('tells a window that joins later the state of the files, and unlocks a file when asked', async () => {
 		await service(() => ({ result: { files: [state(SETTINGS, 7)] } }));
 		const projects = open.add(new ProjectStoreService(new NullLogService()));
@@ -158,6 +172,11 @@ suite('SAEngine project store', () => {
 		let refuse: Error | undefined = undefined;
 		projectFileWriter.current = {
 			handles: resource => resource.path.endsWith('.saengine'),
+			checkRemove: resource => {
+				if (resource.path.endsWith('locked.json')) {
+					throw new Error('locked');
+				}
+			},
 			write: async (resource, content, base) => {
 				seen.push(base);
 				if (refuse) {
@@ -182,5 +201,17 @@ suite('SAEngine project store', () => {
 
 		await files.writeFile(URI.file(join(root, 'notes.txt')), VSBuffer.fromString('n'));
 		assert.strictEqual(seen.length, 4);
+
+		// Nothing takes a file away that the writer keeps, by whatever way.
+		const [locked, notes, copy] = ['locked.json', 'notes.txt', 'copy.json'].map(name => URI.file(join(root, name)));
+		await fs.writeFile(locked.fsPath, 'kept');
+		await assert.rejects(files.del(locked), /locked/);
+		await assert.rejects(files.move(locked, copy), /locked/);
+		await assert.rejects(files.move(notes, locked, true), /locked/);
+		await assert.rejects(files.copy(notes, locked, true), /locked/);
+		await assert.rejects(files.cloneFile(notes, locked), /locked/);
+		assert.deepStrictEqual([await files.canDelete(locked) instanceof Error, await files.canMove(locked, copy) instanceof Error], [true, true]);
+		await files.copy(locked, copy);
+		assert.deepStrictEqual(await Promise.all([locked, notes, copy].map(file => fs.readFile(file.fsPath, 'utf8'))), ['kept', 'n', 'kept']);
 	});
 });

@@ -8,11 +8,11 @@ import { IInstantiationService, ServicesAccessor } from '../../../../platform/in
 import { IFemSolverService, L12EngineMethod } from '../../../../platform/saengine/common/femSolver.js';
 import { ITextFileService } from '../../../services/textfile/common/textfiles.js';
 import { ALL_PARTS, ISaengineProject } from '../../../services/saengineProject/common/saengineProject.js';
-import { FemAnalysisRunner } from '../../saengineFem/electron-browser/femAnalysisRunner.js';
+import { resolvePython } from '../../saengineProject/electron-browser/pythonRuntime.js';
 
 /** Calls an alpha 9 L12 backend method with the window's Python. */
 export function callBackend(instantiationService: IInstantiationService, femSolverService: IFemSolverService, method: L12EngineMethod, params: object): Promise<unknown> {
-	const python = instantiationService.createInstance(FemAnalysisRunner).resolvePython();
+	const python = instantiationService.invokeFunction(resolvePython);
 	return femSolverService.engine(python, method, params);
 }
 

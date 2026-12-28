@@ -38,8 +38,16 @@ suite('SAEngine - project parts', () => {
 		], ['done', '3 fail', 'not started']);
 	});
 
+	test('a program lists the pages of its own parts only', () => {
+		const soil = { id: 'soil', name: 'SAEngine Soil', parts: ['soil'], homePart: 'soil' };
+		assert.deepStrictEqual({
+			soil: partSections('soil', soil).length === partSections('soil', null).length,
+			others: ['settings', 'floorPlan', 'fem'].map(part => partSections(part, soil).length),
+		}, { soil: true, others: [0, 0, 0] });
+	});
+
 	test('the entries under a part: which one the active editor shows', () => {
-		const entry = (part: string, id: string) => partSections(part).find(e => e.id === id)!;
+		const entry = (part: string, id: string) => partSections(part, null).find(e => e.id === id)!;
 		const editor = (typeId: string, editorId?: string) => ({ typeId, editorId });
 		const floorPlan = editor('workbench.input.saengine.floorPlan', 'workbench.editor.saengine.floorPlan');
 		const grids = editor('workbench.input.saengine.library', 'workbench.editor.saengine.grids');
@@ -47,7 +55,7 @@ suite('SAEngine - project parts', () => {
 		const member = editor('workbench.input.saengine.femMember', 'workbench.editor.saengine.femResults');
 		const architecture = editor('workbench.input.saengine.architecture', 'workbench.editor.saengine.architecture');
 		assert.deepStrictEqual({
-			parts: ['settings', 'floorPlan', 'bim', 'mep', 'fem', 'soil'].map(part => partSections(part).map(e => e.id).join(' ')),
+			parts: ['settings', 'floorPlan', 'bim', 'mep', 'fem', 'soil'].map(part => partSections(part, null).map(e => e.id).join(' ')),
 			// A section of the part's editor: Combinations and Analysis also stands for the analysis settings.
 			seismic: isSectionActive(entry('settings', 'seismic'), editor('workbench.input.saengine.library'), 'seismic'),
 			analysis: isSectionActive(entry('settings', 'combinations'), editor('workbench.input.saengine.library'), 'analysis'),
@@ -56,11 +64,11 @@ suite('SAEngine - project parts', () => {
 			plan: [isSectionActive(entry('floorPlan', 'plan'), floorPlan, undefined), isSectionActive(entry('floorPlan', 'plan'), grids, undefined)],
 			grids: [isSectionActive(entry('floorPlan', 'grids'), grids, undefined), isSectionActive(entry('floorPlan', 'grids'), floorPlan, undefined)],
 			// The charts have no file: they still belong to 8 FEM.
-			charts: [isSectionActive(entry('fem', 'results'), charts, undefined), isPartEditor('fem', charts), isPartEditor('floorPlan', charts)],
+			charts: [isSectionActive(entry('fem', 'results'), charts, undefined), isPartEditor('fem', charts, null), isPartEditor('floorPlan', charts, null)],
 			// A member's page belongs to Model and Analysis, where the member was picked.
-			member: [isSectionActive(entry('fem', 'model'), member, undefined), isSectionActive(entry('fem', 'results'), member, undefined), isPartEditor('fem', member)],
+			member: [isSectionActive(entry('fem', 'model'), member, undefined), isSectionActive(entry('fem', 'results'), member, undefined), isPartEditor('fem', member, null)],
 			// The architecture is 05 Floor Plan's file in its own editor, listed under 6 BIM.
-			architecture: [entry('bim', 'architecture').command, isSectionActive(entry('bim', 'architecture'), architecture, undefined), isPartEditor('bim', architecture), isPartEditor('floorPlan', architecture)],
+			architecture: [entry('bim', 'architecture').command, isSectionActive(entry('bim', 'architecture'), architecture, undefined), isPartEditor('bim', architecture, null), isPartEditor('floorPlan', architecture, null)],
 		}, {
 			parts: ['code loads special seismic wind combinations foundation drawings report codeValues', 'grids plan members', '3d additions summary architecture', 'coordination plumbing hvac electrical fire systems data results', 'model results pushover proposal', ''],
 			seismic: true,
@@ -78,17 +86,18 @@ suite('SAEngine - project parts', () => {
 		const root = URI.file('/Projects/Frame');
 		const project = { root, manifest: URI.joinPath(root, 'Frame.saengine'), name: 'Frame', type: 'building' as const };
 		const editor = (typeId: string) => ({ typeId });
-		assert.strictEqual(editorPartId(project, PROJECT_PARTS, editor('workbench.input.saengine.floorPlan'), URI.joinPath(root, '05 Floor Plan/floor-plan.json')), 'floorPlan');
-		assert.strictEqual(editorPartId(project, PROJECT_PARTS, editor('workbench.input.saengine.membersTable'), URI.from({ scheme: 'saengine-members-table', path: '/floor-plan.json' })), 'floorPlan');
-		assert.strictEqual(editorPartId(project, PROJECT_PARTS, editor('workbench.input.saengine.library'), URI.joinPath(root, '06 BIM/bim.json')), 'bim');
-		assert.strictEqual(editorPartId(project, PROJECT_PARTS, editor('workbench.input.saengine.architecture'), URI.joinPath(root, '05 Floor Plan/architecture.json')), 'bim');
-		assert.strictEqual(editorPartId(project, PROJECT_PARTS, editor('workbench.input.saengine.femModel'), URI.joinPath(root, '08 FEM/model.osmodel')), 'fem');
-		assert.strictEqual(editorPartId(project, PROJECT_PARTS, editor('workbench.input.saengine.femModel'), URI.joinPath(root, '08 FEM/pushover.osmodel')), 'fem');
-		assert.strictEqual(editorPartId(project, PROJECT_PARTS, editor('workbench.input.saengine.femResults'), undefined), 'fem');
-		assert.strictEqual(editorPartId(project, PROJECT_PARTS, editor('workbench.input.saengine.femMember'), undefined), 'fem');
-		assert.strictEqual(editorPartId(project, PROJECT_PARTS, editor('workbench.input.saengine.femDesignProposal'), undefined), 'fem');
-		assert.strictEqual(editorPartId(project, PROJECT_PARTS, editor('workbench.input.saengine.soil'), URI.joinPath(root, '01 Soil Report/soil-report.json')), 'soil');
-		assert.strictEqual(editorPartId(project, PROJECT_PARTS, editor('workbench.input.saengine.overview'), undefined), undefined);
-		assert.strictEqual(editorPartId(project, PROJECT_PARTS, undefined, undefined), undefined);
+		const partOf = (active: { readonly typeId: string } | undefined, resource: URI | undefined) => editorPartId(project, PROJECT_PARTS, active, resource, null);
+		assert.strictEqual(partOf(editor('workbench.input.saengine.floorPlan'), URI.joinPath(root, '05 Floor Plan/floor-plan.json')), 'floorPlan');
+		assert.strictEqual(partOf(editor('workbench.input.saengine.membersTable'), URI.from({ scheme: 'saengine-members-table', path: '/floor-plan.json' })), 'floorPlan');
+		assert.strictEqual(partOf(editor('workbench.input.saengine.library'), URI.joinPath(root, '06 BIM/bim.json')), 'bim');
+		assert.strictEqual(partOf(editor('workbench.input.saengine.architecture'), URI.joinPath(root, '05 Floor Plan/architecture.json')), 'bim');
+		assert.strictEqual(partOf(editor('workbench.input.saengine.femModel'), URI.joinPath(root, '08 FEM/model.osmodel')), 'fem');
+		assert.strictEqual(partOf(editor('workbench.input.saengine.femModel'), URI.joinPath(root, '08 FEM/pushover.osmodel')), 'fem');
+		assert.strictEqual(partOf(editor('workbench.input.saengine.femResults'), undefined), 'fem');
+		assert.strictEqual(partOf(editor('workbench.input.saengine.femMember'), undefined), 'fem');
+		assert.strictEqual(partOf(editor('workbench.input.saengine.femDesignProposal'), undefined), 'fem');
+		assert.strictEqual(partOf(editor('workbench.input.saengine.soil'), URI.joinPath(root, '01 Soil Report/soil-report.json')), 'soil');
+		assert.strictEqual(partOf(editor('workbench.input.saengine.overview'), undefined), undefined);
+		assert.strictEqual(partOf(undefined, undefined), undefined);
 	});
 });

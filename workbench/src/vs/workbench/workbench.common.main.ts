@@ -256,17 +256,9 @@ import './contrib/saengineProject/browser/saengineProject.contribution.js';
 import './contrib/saengineRibbon/browser/saengineRibbon.contribution.js';
 import './contrib/saengineProject/browser/saengineNavigator.contribution.js';
 import './contrib/saengineProject/browser/saengineTheme.contribution.js';
-import './contrib/saengineLibrary/browser/saengineLibrary.contribution.js';
-import './contrib/saengineCad/browser/saengineCad.contribution.js';
-import './contrib/saengineStructure/browser/saengineStructure.contribution.js';
-import './contrib/saengineBoq/browser/saengineBoq.contribution.js';
-import './contrib/saengineOffice/browser/officeTools.contribution.js';
-import './contrib/saengineSoil/browser/saengineSoil.contribution.js';
-import './contrib/saengineSubstructure/browser/saengineSubstructure.contribution.js';
-import './contrib/saengineMep/browser/saengineMep.contribution.js';
-import './contrib/saengineReport/browser/saengineReport.contribution.js';
-import './contrib/saengineModel/browser/saengineModel.contribution.js';
-import './contrib/saengineFem/browser/saengineFem.contribution.js';
+import './saengine.programs.common.js';
+import './contrib/saengineProject/browser/projectWindow.contribution.js';
+import './contrib/saengineProject/browser/plainNewProject.contribution.js';
 import './contrib/saengineSaveStatus/browser/saveStatus.contribution.js';
 
 // Logs

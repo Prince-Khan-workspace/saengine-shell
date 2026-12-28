@@ -8,7 +8,8 @@
  * gets the full set of tabs, groups and buttons an engineer expects. A button whose feature is
  * built (saengine.features) opens its input panel and runs it through `features/run`; the
  * others open a planned-feature page that says what the button will do. The data is generated
- * from scripts/ribbon/ribbon_catalog.json and features.json (ribbonCatalog.generated.ts).
+ * from scripts/ribbon/ribbon_catalog.json and features.json. The groups are registered by the
+ * programs they belong to (ribbonCatalogGroups.contribution.ts, saengineSoil's soilRibbon.contribution.ts).
  */
 
 import { Codicon } from '../../../../base/common/codicons.js';
@@ -16,6 +17,7 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 import { MenuRegistry } from '../../../../platform/actions/common/actions.js';
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
+import { ISaengineProgram, ownsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { registerPlannedFeature } from '../../../services/saengineProject/common/plannedFeatures.js';
 import { IActionStep } from '../../../services/saengineProject/common/saengineActions.js';
@@ -24,7 +26,7 @@ import { joinPath } from '../../../../base/common/resources.js';
 import { openEngineDataPanel } from '../../saengineProject/browser/engineDataPanelInput.js';
 import { DataPanelRow, DataPanelValues, IDataPanelBinding, IDataPanelAction, IDataPanelContext, IDataPanelFieldOption, IDataPanelResult, IDataPanelTable, registerEngineDataPanel } from '../../saengineProject/browser/engineDataPanelRegistry.js';
 import { OPEN_PLANNED_FEATURE_COMMAND } from '../../saengineProject/browser/plannedFeatureEditor.js';
-import { CATALOG_GROUPS, ICatalogButton } from './ribbonCatalog.generated.js';
+import { ICatalogButton, ICatalogGroup } from './ribbonCatalog.generated.js';
 import { registerRibbonGroupLabel, registerRibbonItemHint, RIBBON_TABS } from './ribbonRegistry.js';
 
 const CODICONS = Codicon as unknown as Readonly<Record<string, ThemeIcon | undefined>>;
@@ -168,30 +170,37 @@ function registerFeaturePanel(button: ICatalogButton, part: string): void {
 	CommandsRegistry.registerCommand(button.id, accessor => openEngineDataPanel(accessor.get(IEditorService), button.id));
 }
 
-for (const group of CATALOG_GROUPS) {
-	const tab = RIBBON_TABS.find(t => t.id === group.tab);
-	if (!tab) {
-		continue;
-	}
-	registerRibbonGroupLabel(group.key, group.label);
-	group.buttons.forEach((button, index) => {
-		if (button.feature) {
-			registerFeaturePanel(button, group.part);
-		} else if (button.planned) {
-			const featureId = button.id.slice(CATALOG_PREFIX.length);
-			registerPlannedFeature({ id: featureId, part: group.part, title: button.label, summary: button.description });
-			CommandsRegistry.registerCommand(button.id, accessor => accessor.get(ICommandService).executeCommand(OPEN_PLANNED_FEATURE_COMMAND, featureId));
+/** Registers the buttons of `groups`, each with its command (and its input panel or planned page). */
+export function registerCatalogGroups(groups: readonly ICatalogGroup[], program: ISaengineProgram | undefined = thisProgram): void {
+	for (const group of groups) {
+		// A program shows only the tools of its own parts.
+		if (!ownsPart(program, group.part)) {
+			continue;
 		}
-		MenuRegistry.appendMenuItem(tab.menuId, {
-			group: group.group,
-			order: index + 1,
-			command: {
-				id: button.id,
-				title: button.label,
-				tooltip: button.description,
-				icon: CODICONS[button.icon] ?? Codicon.circleOutline,
-			},
+		const tab = RIBBON_TABS.find(t => t.id === group.tab);
+		if (!tab) {
+			continue;
+		}
+		registerRibbonGroupLabel(group.key, group.label);
+		group.buttons.forEach((button, index) => {
+			if (button.feature) {
+				registerFeaturePanel(button, group.part);
+			} else if (button.planned) {
+				const featureId = button.id.slice(CATALOG_PREFIX.length);
+				registerPlannedFeature({ id: featureId, part: group.part, title: button.label, summary: button.description });
+				CommandsRegistry.registerCommand(button.id, accessor => accessor.get(ICommandService).executeCommand(OPEN_PLANNED_FEATURE_COMMAND, featureId));
+			}
+			MenuRegistry.appendMenuItem(tab.menuId, {
+				group: group.group,
+				order: index + 1,
+				command: {
+					id: button.id,
+					title: button.label,
+					tooltip: button.description,
+					icon: CODICONS[button.icon] ?? Codicon.circleOutline,
+				},
+			});
+			registerRibbonItemHint(button.id, { size: button.size, label: button.label }, tab.menuId);
 		});
-		registerRibbonItemHint(button.id, { size: button.size, label: button.label }, tab.menuId);
-	});
+	}
 }

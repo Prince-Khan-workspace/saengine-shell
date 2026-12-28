@@ -50,6 +50,36 @@
 	opacity: 0.5;
 }
 
+/* The way back to the Hub, in a separate program. */
+.monaco-workbench .part.titlebar .action-item.saengine-hub-button {
+	display: flex;
+	align-items: center;
+	height: 100%;
+	padding: 0 var(--sa-space-1, 4px);
+	cursor: pointer;
+	-webkit-app-region: no-drag;
+}
+
+.monaco-workbench .part.titlebar .action-item.saengine-hub-button .saengine-hub-button-content {
+	display: flex;
+	align-items: center;
+	gap: var(--sa-space-1, 4px);
+	height: 22px;
+	padding: 0 var(--sa-space-2, 8px) 0 6px;
+	border-radius: var(--sa-radius, 4px);
+	font-size: var(--sa-font-s, 12px);
+	white-space: nowrap;
+}
+
+.monaco-workbench .part.titlebar .action-item.saengine-hub-button:hover .saengine-hub-button-content {
+	background-color: var(--vscode-toolbar-hoverBackground);
+}
+
+.monaco-workbench .part.titlebar .action-item.saengine-hub-button:focus-visible .saengine-hub-button-content {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: 1px;
+}
+
 /* "Opening <project>…" while a window opened on a project loads (N-N5). */
 .saengine-opening-project {
 	position: absolute;

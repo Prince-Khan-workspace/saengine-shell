@@ -53,6 +53,11 @@ const STAGES: readonly IStageDefinition[] = [
 	{ id: 'outputs', label: () => localize('stage.outputs', "Drawings · BOQ · Report"), parts: ['exports', 'boq'], runAll: true },
 ];
 
+/** How many stages the parts `owns` says yes to have a hand in. */
+export function stageCount(owns: (part: string) => boolean): number {
+	return STAGES.filter(stage => stage.parts.some(owns)).length;
+}
+
 /** Parts a project may do without: not started, they leave their stage as it is. */
 const OPTIONAL_PARTS: ReadonlySet<string> = new Set(['soil', 'mep', 'substructure']);
 

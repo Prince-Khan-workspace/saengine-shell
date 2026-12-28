@@ -14,8 +14,6 @@
 
 /** `{ kind: 'structureTemplate' | 'buildingTemplate', root? }` -> the templates (backend). */
 export const CODES_TEMPLATES_COMMAND = 'saengine.codes.templates';
-/** `{ path, author? }` -> `{ ok, problems }`: may the archive be opened as a full template (backend). */
-export const CODES_CHECK_TEMPLATE_COMMAND = 'saengine.codes.checkTemplate';
 /** `{ path, author?, name?, destParent? }`: a full template opened as a new project (without a path: New Project, the template chosen in Start from). */
 export const NEW_FROM_TEMPLATE_COMMAND = 'saengine.project.newFromTemplate';
 /** The building template New Project's grid starts from. */

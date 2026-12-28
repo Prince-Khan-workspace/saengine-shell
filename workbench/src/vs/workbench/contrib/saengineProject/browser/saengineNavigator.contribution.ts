@@ -13,7 +13,6 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
 import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 import { Disposable, IDisposable, MutableDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
-import { joinPath } from '../../../../base/common/resources.js';
 import { localize, localize2 } from '../../../../nls.js';
 import { Action2, MenuId, MenuRegistry, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
@@ -23,6 +22,7 @@ import { IFileService } from '../../../../platform/files/common/files.js';
 import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
+import { thisProgram } from '../../../../platform/saengine/common/program.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js';
 import { EditorPaneDescriptor, IEditorPaneRegistry } from '../../../browser/editor.js';
@@ -37,12 +37,8 @@ import { ILifecycleService, LifecyclePhase } from '../../../services/lifecycle/c
 import { IPaneCompositePartService } from '../../../services/panecomposite/browser/panecomposite.js';
 import { ISaengineProject, ISaengineProjectService, partById } from '../../../services/saengineProject/common/saengineProject.js';
 import { IWorkspaceContextService } from '../../../../platform/workspace/common/workspace.js';
-import { DrawingPreviewEditor } from './drawingPreviewEditor.js';
-import { DrawingPreviewInput, DrawingPreviewInputSerializer } from './drawingPreviewInput.js';
-import { ExportsEditor } from './exportsEditor.js';
-import { ExportsEditorInput, ExportsEditorInputSerializer } from './exportsEditorInput.js';
 import { SHOW_MODEL_VIEW_COMMAND } from './modelView.js';
-import { PLACEHOLDER_PARTS, PlaceholderEditor, placeholderPartOf } from './placeholderEditor.js';
+import { PAGE_PARTS, PlaceholderEditor, placeholderPartOf } from './placeholderEditor.js';
 import { PlaceholderEditorInput, PlaceholderEditorInputSerializer } from './placeholderEditorInput.js';
 import { OPEN_PLANNED_FEATURE_COMMAND, PlannedFeatureEditor } from './plannedFeatureEditor.js';
 import { PlannedFeatureInput, PlannedFeatureInputSerializer } from './plannedFeatureInput.js';
@@ -105,95 +101,6 @@ Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane
 	[new SyncDescriptor(ProjectOverviewInput)]
 );
 
-// --- Part 11: the exports page ---------------------------------------------------------------
-
-Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
-	EditorPaneDescriptor.create(ExportsEditor, ExportsEditor.ID, localize('saengineExportsEditor', "SAEngine Exports")),
-	[new SyncDescriptor(ExportsEditorInput)]
-);
-Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(ExportsEditorInput.ID, ExportsEditorInputSerializer);
-
-// A generated drawing sheet (Exports > Drawings), as its picture with zoom and pan.
-Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
-	EditorPaneDescriptor.create(DrawingPreviewEditor, DrawingPreviewEditor.ID, localize('saengineDrawingPreview', "SAEngine Drawing Sheet")),
-	[new SyncDescriptor(DrawingPreviewInput)]
-);
-Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(DrawingPreviewInput.ID, DrawingPreviewInputSerializer);
-
-registerAction2(class extends Action2 {
-	constructor() {
-		super({
-			id: 'saengine.project.showExports',
-			title: localize2('saengine.showExports', "Exports"),
-			category,
-			icon: Codicon.export,
-			// W4C-30: always in the Command Palette as "SAEngine: Exports" (without a project the
-			// page says none is open), so typing its title never falls through to another export.
-			f1: true,
-		});
-	}
-
-	override run(accessor: ServicesAccessor): Promise<unknown> {
-		return accessor.get(IEditorService).openEditor(ExportsEditorInput.instance, { pinned: true });
-	}
-});
-
-registerAction2(class extends Action2 {
-	constructor() {
-		super({
-			id: 'saengine.exports.revealFolder',
-			title: localize2('saengine.exports.revealFolder', "Open Exports Folder"),
-			category,
-			icon: Codicon.folderOpened,
-			f1: false,
-			precondition: projectOpen,
-		});
-	}
-
-	override async run(accessor: ServicesAccessor): Promise<void> {
-		const editorService = accessor.get(IEditorService);
-		if (editorService.activeEditorPane instanceof ExportsEditor) {
-			await editorService.activeEditorPane.revealFolder();
-			return;
-		}
-		const project = accessor.get(ISaengineProjectService).project;
-		const exportsPart = partById('exports');
-		if (!project || !exportsPart) {
-			return;
-		}
-		const folder = joinPath(project.root, exportsPart.folder);
-		const fileService = accessor.get(IFileService);
-		const openerService = accessor.get(IOpenerService);
-		if (!await fileService.exists(folder)) {
-			await fileService.createFolder(folder);
-		}
-		await openerService.open(folder, { openExternal: true });
-	}
-});
-
-registerAction2(class extends Action2 {
-	constructor() {
-		super({
-			id: 'saengine.exports.refresh',
-			title: localize2('saengine.exports.refresh', "Refresh Exports"),
-			category,
-			icon: Codicon.refresh,
-			f1: false,
-			precondition: projectOpen,
-		});
-	}
-
-	override async run(accessor: ServicesAccessor): Promise<void> {
-		const editorService = accessor.get(IEditorService);
-		const pane = editorService.activeEditorPane instanceof ExportsEditor
-			? editorService.activeEditorPane
-			: await editorService.openEditor(ExportsEditorInput.instance, { pinned: true });
-		if (pane instanceof ExportsEditor) {
-			await pane.scan();
-		}
-	}
-});
-
 // --- Parts not built yet: their calm page -----------------------------------------------------
 
 Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
@@ -218,7 +125,7 @@ class PlaceholderEditorResolverContribution extends Disposable implements IWorkb
 		@IWorkspaceContextService contextService: IWorkspaceContextService,
 	) {
 		super();
-		for (const { part: id } of PLACEHOLDER_PARTS) {
+		for (const id of PAGE_PARTS) {
 			const part = partById(id);
 			if (!part?.mainFile) {
 				continue;
@@ -450,7 +357,7 @@ registerAction2(class extends Action2 {
  * When a project opens: the project sidebar shows (unless developer mode left another one
  * open), the overview opens if no editor was restored, and the project joins the recent ones.
  */
-class ProjectWindowContribution extends Disposable implements IWorkbenchContribution {
+export class ProjectWindowContribution extends Disposable implements IWorkbenchContribution {
 
 	static readonly ID = 'workbench.contrib.saengine.projectWindow';
 
@@ -484,15 +391,27 @@ class ProjectWindowContribution extends Disposable implements IWorkbenchContribu
 			await this.paneCompositeService.openPaneComposite(PROJECT_VIEW_CONTAINER_ID, ViewContainerLocation.Sidebar, false);
 		}
 
-		// The model view in the centre (the Floor Plan), the Overview a tab behind it.
+		// The model view in the centre (the Floor Plan; a separate program's own part), the Overview
+		// a tab behind it.
 		const editors = this.editorService.editors.filter(editor => !(editor instanceof StartEditorInput));
-		if (!editors.length) {
+		if (editors.length) {
+			return;
+		}
+		const homePart = thisProgram?.homePart;
+		const home = homePart ? this.projectService.parts.find(part => part.id === homePart) : undefined;
+		if (home) {
+			await this.editorService.openEditor(ProjectOverviewInput.instance, { pinned: true, inactive: true, preserveFocus: true });
+			await this.instantiationService.invokeFunction(accessor => openPart(project, home, {
+				editorService: this.editorService,
+				fileService: accessor.get(IFileService),
+				openerService: accessor.get(IOpenerService),
+				commandService: this.commandService,
+			}));
+		} else {
 			await openModelOnOverview(this.editorService, this.commandService);
 		}
 	}
 }
-
-registerWorkbenchContribution2(ProjectWindowContribution.ID, ProjectWindowContribution, WorkbenchPhase.AfterRestored);
 
 // --- Opening a project: say so while the window loads (N-N5) ---------------------------------
 

@@ -5,6 +5,7 @@
 
 import { localize } from '../../../../nls.js';
 import { ALL_PARTS, IProjectPart } from '../../../services/saengineProject/common/saengineProject.js';
+import { ISaengineProgram, ownsPart } from '../../../../platform/saengine/common/program.js';
 import { partName } from './projectParts.js';
 import { formatDate } from '../../../services/saengineProject/common/formatting.js';
 
@@ -61,6 +62,14 @@ export function diffArgs(projectRoot: string, from: string, to?: string): IVersi
 export function restoreArgs(projectRoot: string, version: string, parts?: readonly string[], allParts?: readonly string[]): IVersionsRestoreArgs {
 	const all = !parts || (allParts !== undefined && allParts.every(p => parts.includes(p)));
 	return all ? { projectRoot, version } : { projectRoot, version, parts: [...parts] };
+}
+
+/**
+ * The parts `program` may restore: its own. The backend writes the files of a restore itself, so
+ * nothing after this refuses the others.
+ */
+export function restorableParts(parts: readonly string[], program: ISaengineProgram | undefined): string[] {
+	return parts.filter(part => ownsPart(program, part));
 }
 
 export function markIssuedArgs(projectRoot: string, version: string, label: string): IVersionsMarkIssuedArgs {

@@ -14,11 +14,12 @@ import { DisposableStore } from '../../../../base/common/lifecycle.js';
 import { ScrollbarVisibility } from '../../../../base/common/scrollable.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
-import { ICommandService } from '../../../../platform/commands/common/commands.js';
+import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IEditorOptions } from '../../../../platform/editor/common/editor.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
+import { thisProgram } from '../../../../platform/saengine/common/program.js';
 import { IStorageService } from '../../../../platform/storage/common/storage.js';
 import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
@@ -26,11 +27,10 @@ import { EditorPane } from '../../../browser/parts/editor/editorPane.js';
 import { IEditorOpenContext } from '../../../common/editor.js';
 import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
 import { IPathService } from '../../../services/path/common/pathService.js';
-import { NEW_PROJECT_COMMAND } from './newBuildingModel.js';
+import { IMPORT_STRUCTURAL_UI_COMMAND, NEW_PROJECT_COMMAND } from '../common/projectCommands.js';
 import { ProjectOpener } from './projectOpener.js';
 import { appendProjectPath } from './projectParts.js';
 import { StartEditorInput } from './startEditorInput.js';
-import { IMPORT_STRUCTURAL_UI_COMMAND } from './structuralImportModel.js';
 import { formatDate } from '../../../services/saengineProject/common/formatting.js';
 import { renderBrandMark, renderBrandWordmark } from './saengineBrand.js';
 
@@ -117,7 +117,7 @@ export class StartEditor extends EditorPane {
 		append(brand, $('span.divider'));
 		const title = append(brand, $('.brand-text'));
 		renderBrandWordmark(append(title, $('h1')), localize('start.title', "SAEngine"));
-		append(title, $('p.subtitle', undefined, localize('start.subtitle', "Structural analysis and design")));
+		append(title, $('p.subtitle', undefined, thisProgram?.name ?? localize('start.subtitle', "Structural analysis and design")));
 
 		const actions = append(side, $('nav.actions', { 'aria-label': localize('start.actions', "Start") }));
 		const action = (icon: ThemeIcon, label: string, run: () => void) => {
@@ -127,12 +127,15 @@ export class StartEditor extends EditorPane {
 			this.sideDisposables.add(addDisposableListener(button, EventType.CLICK, run));
 			return button;
 		};
-		// The one way to start a project: the New Project wizard (the grid, a template or an empty project).
+		// The one way to start a project: the New Project wizard (the grid, a template or an empty
+		// project), or in a program without it the plain one (plainNewProject.contribution.ts).
 		action(Codicon.newFolder, localize('start.new', "New Project..."), () => this.run(async () => { await this.commandService.executeCommand(NEW_PROJECT_COMMAND); }));
 		action(Codicon.folderOpened, localize('start.open', "Open Project..."), () => this.run(() => this.opener.pickAndOpen()));
 		action(Codicon.library, localize('start.sample', "Open Sample Project..."), () => this.run(() => this.opener.openSample()));
 		// Another program's model (ETABS, STAAD.Pro, SAP2000) as a new project: the command asks the rest.
-		action(Codicon.cloudDownload, localize('start.import', "Import from ETABS, STAAD or SAP2000..."), () => this.run(async () => { await this.commandService.executeCommand(IMPORT_STRUCTURAL_UI_COMMAND); }));
+		if (CommandsRegistry.getCommand(IMPORT_STRUCTURAL_UI_COMMAND)) {
+			action(Codicon.cloudDownload, localize('start.import', "Import from ETABS, STAAD or SAP2000..."), () => this.run(async () => { await this.commandService.executeCommand(IMPORT_STRUCTURAL_UI_COMMAND); }));
+		}
 
 		this.main = append(shell, $('main.main'));
 
