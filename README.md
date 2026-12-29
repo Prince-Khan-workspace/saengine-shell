@@ -2,9 +2,7 @@
 
 The shared desktop interface that the Hub and the 14 programs build with. It gives them the Code-OSS shell, ribbon, common editor frames, project services, viewers, theme, and the build and installer scripts. Each program compiles in its own copy with only its own screens.
 
-> **Status: template, no code here yet.** The working app is still the single program in
-> [saengine](https://github.com/Prince-Khan-workspace/saengine) (alpha). It is being split into separate programs, and this repository is
-> where this one will live. It moves in stage 3 of the [plan](https://github.com/Prince-Khan-workspace/saengine/blob/f75a99410f8332e6855b68352e86024010f46715/docs/app-split-plan.md).
+> **Status: first export, 0.1.0.** This repository holds the shared interface of the suite: the Code-OSS workbench without the programs' screens, the 3D view loaders, the viewers and the build scripts; the history of its files comes from [saengine](https://github.com/Prince-Khan-workspace/saengine), at commit `006aa37f5d56`. Exported files are edited there and arrive here with the next export; this repository's own files are described in [AGENTS.md](AGENTS.md).
 
 ## What the code already does
 
