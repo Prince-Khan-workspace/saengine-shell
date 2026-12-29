@@ -1,0 +1,110 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) SAEngine contributors. All rights reserved.
+ *  Licensed under the AGPL-3.0-only license. See LICENSE in the repository root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* The project stage stepper (projectStageBar.ts), hosted in the Home ribbon tab's Workflow group. */
+.monaco-workbench .sa-stage-bar {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	height: 68px;
+	box-sizing: border-box;
+	padding: 0 2px;
+	color: var(--vscode-foreground);
+	font-size: var(--sa-font-s);
+	white-space: nowrap;
+}
+
+.monaco-workbench .sa-stage-bar .sa-stage-empty {
+	font-size: 11px;
+	color: var(--sa-muted);
+	padding: 0 8px;
+	white-space: nowrap;
+}
+
+.monaco-workbench .sa-stage-bar .sa-stage {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 3px;
+	min-width: 64px;
+	max-width: 112px;
+	height: 56px;
+	padding: 4px 7px;
+	border: 1px solid var(--sa-border);
+	border-radius: var(--sa-radius, 3px);
+	background-color: var(--vscode-editor-background);
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+	box-sizing: border-box;
+	flex-shrink: 0;
+}
+
+@media (hover: hover) {
+	.monaco-workbench .sa-stage-bar .sa-stage:hover {
+		background-color: var(--vscode-toolbar-hoverBackground);
+		border-color: var(--vscode-focusBorder);
+	}
+}
+
+.monaco-workbench .sa-stage-bar .sa-stage:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: -1px;
+}
+
+.monaco-workbench .sa-stage-bar .sa-stage-top {
+	display: flex;
+	align-items: center;
+	gap: var(--sa-space-1);
+	max-width: 100%;
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.monaco-workbench .sa-stage-bar .sa-stage-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* The stage that needs the engineer first: the brand's blue, as the title bar's Run All. */
+.monaco-workbench .sa-stage-bar .sa-stage.sa-stage-next {
+	border-color: var(--sa-brand-blue);
+}
+
+.monaco-workbench .sa-stage-bar .sa-stage-sub {
+	color: var(--sa-muted);
+	font-size: 10px;
+	line-height: 1.1;
+	max-width: 96px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* State icons: shape and colour, so the state does not rest on colour alone. */
+.monaco-workbench .sa-stage-bar .sa-stage-icon { font-size: 13px; flex-shrink: 0; }
+.monaco-workbench .sa-stage-bar .sa-stage-done .sa-stage-icon { color: var(--sa-ok); }
+.monaco-workbench .sa-stage-bar .sa-stage-inProgress .sa-stage-icon { color: var(--sa-info); }
+.monaco-workbench .sa-stage-bar .sa-stage-stale .sa-stage-icon { color: var(--sa-warn); }
+.monaco-workbench .sa-stage-bar .sa-stage-failed .sa-stage-icon { color: var(--sa-fail); }
+.monaco-workbench .sa-stage-bar .sa-stage-notStarted .sa-stage-icon { color: var(--sa-idle); }
+.monaco-workbench .sa-stage-bar .sa-stage-notStarted .sa-stage-label { color: var(--sa-muted); }
+
+.monaco-workbench .sa-stage-bar .sa-stage-sep {
+	flex-shrink: 0;
+	font-size: 12px;
+	color: var(--sa-idle);
+}
+
+/* High contrast: the stages keep a border, the icons their full colour. */
+.monaco-workbench.hc-black .sa-stage-bar .sa-stage,
+.monaco-workbench.hc-light .sa-stage-bar .sa-stage {
+	border-color: var(--vscode-contrastBorder);
+}
+
+.monaco-workbench.hc-black .sa-stage-bar .sa-stage.sa-stage-next,
+.monaco-workbench.hc-light .sa-stage-bar .sa-stage.sa-stage-next {
+	border-color: var(--vscode-contrastActiveBorder);
+}
