@@ -23,7 +23,7 @@ import { IStorageService } from '../../../../platform/storage/common/storage.js'
 import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
 import { defaultButtonStyles } from '../../../../platform/theme/browser/defaultStyles.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
-import { ownsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
+import { showsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { EditorPane } from '../../../browser/parts/editor/editorPane.js';
 import { IEditorOpenContext } from '../../../common/editor.js';
 import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
@@ -128,7 +128,7 @@ export class ProjectOverviewEditor extends EditorPane {
 			this.renderDisposables.add(button.onDidClick(() => this.open(nextPart)));
 		} else if (statuses.length) {
 			// Optional parts that were started but are not done are still open work: say which.
-			const open = openOptionalParts(statuses).filter(s => ownsPart(thisProgram, s.part));
+			const open = openOptionalParts(statuses).filter(s => showsPart(thisProgram, s.part));
 			const openParts = open.map(s => parts.find(p => p.id === s.part)).filter((p): p is IProjectPart => !!p);
 			append(nextBox, $(`span.next-icon${ThemeIcon.asCSSSelector(open.length ? Codicon.info : Codicon.check)}`));
 			append(nextBox, $('span.next-text', undefined, openParts.length

@@ -42,7 +42,21 @@ export function editableValues(program: ISaengineProgram | undefined, part: stri
 
 /** Whether `program` may change these values of `part`. */
 export function mayChange(program: ISaengineProgram | undefined, part: string, paths: readonly string[]): boolean {
-	return ownsPart(program, part) || paths.every(path => editableValues(program, part).includes(path));
+	const allowed = editableValues(program, part);
+	return ownsPart(program, part) || paths.every(path => allowed.some(value => path === value || path.startsWith(`${value}.`)));
+}
+
+/**
+ * Whether `program` lists `part` as its work: a part it owns, or its home part when it changes only
+ * branches of that (SAEngine HVAC in 07 MEP).
+ */
+export function showsPart(program: ISaengineProgram | null | undefined, part: string): boolean {
+	return ownsPart(program, part) || program?.homePart === part;
+}
+
+/** The branches of `part` a program works on that lists the part without owning it; undefined for the whole part. */
+export function partBranches(program: ISaengineProgram | null | undefined, part: string): readonly string[] | undefined {
+	return program && !ownsPart(program, part) && showsPart(program, part) ? editableValues(program, part).filter(path => !path.includes('.')) : undefined;
 }
 
 type JsonObject = { readonly [key: string]: unknown };
@@ -101,6 +115,44 @@ export function otherChanges(before: string, after: string, allowed: readonly st
 	return found;
 }
 
+/**
+ * The object `current` with the values at the top-level `branches` taken from `next`: what a program
+ * that works on those branches alone writes. `current` itself when they are the same.
+ */
+export function takeBranches(current: JsonObject, next: JsonObject, branches: readonly string[]): JsonObject {
+	if (branches.every(key => sameValue(current[key], next[key]))) {
+		return current;
+	}
+	const taken: { [key: string]: unknown } = { ...current };
+	for (const key of branches) {
+		if (Object.hasOwn(next, key)) {
+			taken[key] = next[key];
+		} else {
+			delete taken[key];
+		}
+	}
+	return taken;
+}
+
+/**
+ * {@link otherChanges} for a file that only holds its part's name so far: what `after` sets besides
+ * the schema, the `allowed` paths and empty values.
+ */
+export function otherFirstValues(after: string, allowed: readonly string[]): string[] | undefined {
+	let to: unknown;
+	try {
+		to = JSON.parse(after);
+	} catch {
+		return undefined;
+	}
+	if (!isObject(to)) {
+		return undefined;
+	}
+	const empty = (value: unknown) => Array.isArray(value) ? !value.length : isObject(value) && !Object.keys(value).length;
+	const filled = Object.fromEntries(Object.entries(to).filter(([key, value]) => key !== 'schema' && !empty(value)));
+	return otherChanges('{}', JSON.stringify(filled), allowed);
+}
+
 /** A program of the suite: `SAEngine <name>`, for the project parts `parts` (those of the Hub's list). */
 export interface ISuiteProgram {
 	readonly id: string;
@@ -118,6 +170,11 @@ export const SUITE_PROGRAMS: readonly ISuiteProgram[] = [
 	{ id: 'floorplan', name: 'SAEngine Floor Plan', parts: ['floorPlan', 'structure'] },
 	{ id: 'bim', name: 'SAEngine 3D BIM', parts: ['bim'] },
 	{ id: 'coordination', name: 'SAEngine Coordination', parts: ['mep'] },
+	// These share 07 MEP: each changes its own branch of mep.json, which Coordination owns.
+	{ id: 'plumbing', name: 'SAEngine Plumbing', parts: [] },
+	{ id: 'hvac', name: 'SAEngine HVAC', parts: [] },
+	{ id: 'electrical', name: 'SAEngine Electrical', parts: [] },
+	{ id: 'fire', name: 'SAEngine Fire', parts: [] },
 	{ id: 'fem', name: 'SAEngine FEM', parts: ['fem'] },
 	{ id: 'substructure', name: 'SAEngine Substructure', parts: ['substructure'] },
 	{ id: 'boq', name: 'SAEngine BOQ', parts: ['boq'] },

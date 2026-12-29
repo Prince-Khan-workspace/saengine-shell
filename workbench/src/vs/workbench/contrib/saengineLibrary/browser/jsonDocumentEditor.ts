@@ -19,6 +19,7 @@ import { localize } from '../../../../nls.js';
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IEditorOptions } from '../../../../platform/editor/common/editor.js';
+import { ownsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { IStorageService } from '../../../../platform/storage/common/storage.js';
 import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
 import { defaultButtonStyles } from '../../../../platform/theme/browser/defaultStyles.js';
@@ -397,7 +398,7 @@ export abstract class JsonDocumentEditor extends EditorPane {
 		// shared action, one undo step; typing in a field stays a text edit (one undo step per
 		// field, checked as it is typed), as without the engine.
 		const part = this.kind ? PART_OF_KIND[this.kind] : undefined;
-		if (part && !this.typing && !this.undoOpen && CommandsRegistry.getCommand(ACTIONS_RUN_COMMAND) && CommandsRegistry.getCommand(ACTIONS_APPLY_COMMAND)) {
+		if (part && ownsPart(thisProgram, part) && !this.typing && !this.undoOpen && CommandsRegistry.getCommand(ACTIONS_RUN_COMMAND) && CommandsRegistry.getCommand(ACTIONS_APPLY_COMMAND)) {
 			void this.commitThroughAction(part, this.document);
 			return;
 		}

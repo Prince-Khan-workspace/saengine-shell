@@ -19,6 +19,7 @@ import { IFileService } from '../../../../platform/files/common/files.js';
 import { IHoverService } from '../../../../platform/hover/browser/hover.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
+import { ownsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { ISaenginePartStatusService, nextStep } from '../../../services/saengineProject/common/partStatus.js';
 import { IProjectStage, projectStages, StageAction, StageState, stageStateLabel } from '../../../services/saengineProject/common/projectStages.js';
@@ -85,7 +86,9 @@ export class ProjectStageBar extends Disposable {
 
 	private render(): void {
 		const project = this.projectService.project;
-		const stages = project ? projectStages(this.statusService.statuses) : [];
+		// A separate program shows the stages of its own parts.
+		const statuses = this.statusService.statuses.filter(status => ownsPart(thisProgram, status.part));
+		const stages = project ? projectStages(statuses) : [];
 		const hadFocus = this.element.contains(this.element.ownerDocument.activeElement);
 		this.rendered.clear();
 		clearNode(this.element);
@@ -94,7 +97,7 @@ export class ProjectStageBar extends Disposable {
 			append(this.element, $('span.sa-stage-empty', undefined, localize('stageBar.noProject', "Open or create a project to track workflow stages")));
 			return;
 		}
-		const next = nextStep(this.statusService.statuses)?.status.part;
+		const next = nextStep(statuses)?.status.part;
 		const nextStage = next ? stages.find(stage => stage.state !== 'done' && stage.focus?.part === next) : undefined;
 		this.buttons = stages.map((stage, index) => {
 			if (index > 0) {
@@ -144,7 +147,8 @@ export class ProjectStageBar extends Disposable {
 			lines.push(localize('stageBar.waits', "Waits for the analysis."));
 		}
 		if (stage.state !== 'done' && focus?.hint) {
-			const action = stage.action;
+			// Run All is only in the single app.
+			const action = stage.action === 'runAll' && thisProgram ? undefined : stage.action;
 			if (action) {
 				const key = this.keybindingService.lookupKeybinding(ACTION_COMMANDS[action])?.getLabel();
 				lines.push(key

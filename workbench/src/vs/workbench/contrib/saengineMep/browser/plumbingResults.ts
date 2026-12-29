@@ -5,8 +5,8 @@
 
 import { $, append } from '../../../../base/browser/dom.js';
 import { localize } from '../../../../nls.js';
-import { formatNumber } from '../../saengineSoil/browser/soilDocument.js';
-import { svg } from '../../saengineSoil/browser/soilLog.js';
+import { formatNumber } from '../../saengineProject/browser/fieldSpec.js';
+import { svg } from '../../saengineProject/browser/svg.js';
 import { checksTable, resultSection, statusCell, statusText, value, ITableColumn } from './mepResults.js';
 import { fixtureWords, IFloorHead, IPlumbingReport, ISizedItem, plumbingFailures, PlumbingStatus, systemLabel, tankKindLabel } from './plumbingDocument.js';
 import { defaultCodeName } from '../../../services/saengineProject/common/activeCodePack.js';

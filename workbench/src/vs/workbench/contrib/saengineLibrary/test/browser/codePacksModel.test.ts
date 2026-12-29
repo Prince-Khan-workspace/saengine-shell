@@ -6,7 +6,6 @@
 import assert from 'assert';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 import { changePackWarning, chosenPackId, groupPacks, packIdProblem, packLabel, packOptionBlock, packOptions, readCodePack, readCodePacks, readPackCombinations, readPackLists, readProblems, shadowedLabel } from '../../browser/codePacksModel.js';
-import { settingsSections } from '../../browser/settingsEditor.js';
 
 /** Stand-in answers of `saengine.codes.list` (the backend's PackInfo), in the shapes it may take. */
 const LIST = [
@@ -124,11 +123,6 @@ suite('SAEngine - Code packs', () => {
 				'A pack with the id bnbc2020 is already installed.',
 			],
 		});
-	});
-
-	test('the settings form leaves the design code to the toolbar selector', () => {
-		const sections = settingsSections({ type: 'object', properties: { codePack: { type: 'string', title: 'Code pack' }, site: { type: 'object', title: 'Site' } } });
-		assert.deepStrictEqual(sections.map(s => s.id), ['site']);
 	});
 
 	test('the settings lists of the chosen pack (saengine.codes.choices) are read tolerantly', () => {

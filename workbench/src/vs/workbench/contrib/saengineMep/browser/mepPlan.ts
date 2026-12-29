@@ -4,8 +4,8 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { localize } from '../../../../nls.js';
-import { formatNumber } from '../../saengineSoil/browser/soilDocument.js';
-import { svg } from '../../saengineSoil/browser/soilLog.js';
+import { formatNumber } from '../../saengineProject/browser/fieldSpec.js';
+import { svg } from '../../saengineProject/browser/svg.js';
 import { drawPlanGrid, fitPlan, gridShapeExtent, IPlanView, niceLength, polygonPoints } from './planSvg.js';
 import {
 	equipmentOutline, equipmentOwnerLabel, findHost, hostDirection, IEquipmentLoad, IMep, IMepContext, openingPlanSize, openingPoint, Point, shaftOnStory, storyElements, storyExtent, toGlobal,

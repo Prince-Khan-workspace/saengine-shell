@@ -17,7 +17,7 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 import { MenuRegistry } from '../../../../platform/actions/common/actions.js';
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
-import { ISaengineProgram, ownsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
+import { showsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { registerPlannedFeature } from '../../../services/saengineProject/common/plannedFeatures.js';
 import { IActionStep } from '../../../services/saengineProject/common/saengineActions.js';
@@ -28,6 +28,7 @@ import { DataPanelRow, DataPanelValues, IDataPanelBinding, IDataPanelAction, IDa
 import { OPEN_PLANNED_FEATURE_COMMAND } from '../../saengineProject/browser/plannedFeatureEditor.js';
 import { ICatalogButton, ICatalogGroup } from './ribbonCatalog.generated.js';
 import { registerRibbonGroupLabel, registerRibbonItemHint, RIBBON_TABS } from './ribbonRegistry.js';
+import { partById } from '../../../services/saengineProject/common/saengineProject.js';
 
 const CODICONS = Codicon as unknown as Readonly<Record<string, ThemeIcon | undefined>>;
 const CATALOG_PREFIX = 'saengine.catalog.';
@@ -170,13 +171,17 @@ function registerFeaturePanel(button: ICatalogButton, part: string): void {
 	CommandsRegistry.registerCommand(button.id, accessor => openEngineDataPanel(accessor.get(IEditorService), button.id));
 }
 
-/** Registers the buttons of `groups`, each with its command (and its input panel or planned page). */
-export function registerCatalogGroups(groups: readonly ICatalogGroup[], program: ISaengineProgram | undefined = thisProgram): void {
+/** The part whose tabs stay while a tool's panel is open: of a program without the tool's part, its own. */
+function panelPart(part: string): string {
+	return thisProgram && partById(part) && !showsPart(thisProgram, part) ? thisProgram.homePart : part;
+}
+
+/**
+ * Registers the buttons of `groups`, each with its command (and its input panel or planned page).
+ * Every program has a list of its own, with the tools of its parts only (gen_ribbon_catalog.py).
+ */
+export function registerCatalogGroups(groups: readonly ICatalogGroup[]): void {
 	for (const group of groups) {
-		// A program shows only the tools of its own parts.
-		if (!ownsPart(program, group.part)) {
-			continue;
-		}
 		const tab = RIBBON_TABS.find(t => t.id === group.tab);
 		if (!tab) {
 			continue;
@@ -184,10 +189,10 @@ export function registerCatalogGroups(groups: readonly ICatalogGroup[], program:
 		registerRibbonGroupLabel(group.key, group.label);
 		group.buttons.forEach((button, index) => {
 			if (button.feature) {
-				registerFeaturePanel(button, group.part);
+				registerFeaturePanel(button, panelPart(group.part));
 			} else if (button.planned) {
 				const featureId = button.id.slice(CATALOG_PREFIX.length);
-				registerPlannedFeature({ id: featureId, part: group.part, title: button.label, summary: button.description });
+				registerPlannedFeature({ id: featureId, part: panelPart(group.part), title: button.label, summary: button.description });
 				CommandsRegistry.registerCommand(button.id, accessor => accessor.get(ICommandService).executeCommand(OPEN_PLANNED_FEATURE_COMMAND, featureId));
 			}
 			MenuRegistry.appendMenuItem(tab.menuId, {

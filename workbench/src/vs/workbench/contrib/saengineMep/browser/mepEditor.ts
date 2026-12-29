@@ -28,6 +28,7 @@ import { IInstantiationService } from '../../../../platform/instantiation/common
 import { INotificationService, Severity } from '../../../../platform/notification/common/notification.js';
 import { IProgressService, ProgressLocation } from '../../../../platform/progress/common/progress.js';
 import { IStorageService } from '../../../../platform/storage/common/storage.js';
+import { partBranches, SUITE_PROGRAMS, takeBranches, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
 import { EditorPane } from '../../../browser/parts/editor/editorPane.js';
@@ -37,15 +38,16 @@ import { IEditorService } from '../../../services/editor/common/editorService.js
 import { DEVELOPER_MODE_SETTING } from '../../../services/saengineProject/common/developerMode.js';
 import { ACTIONS_APPLY_COMMAND, ACTIONS_RUN_COMMAND, IActionsOutcome } from '../../../services/saengineProject/common/saengineActions.js';
 import { IPartSectionPane, sectionOption } from '../../../services/saengineProject/common/partSections.js';
+import { isUnstarted } from '../../../services/saengineProject/common/partStatus.js';
 import { partById } from '../../../services/saengineProject/common/saengineProject.js';
 import { appendPropertyHeading, appendPropertyNote, appendPropertyRow, EditorFrame, IEditorFrameStatus } from '../../saengineProject/browser/editorFrame.js';
 import { RibbonSegmentedModel, RibbonSelectModel } from '../../saengineRibbon/browser/ribbonControls.js';
-import { fieldPlaceholder, fieldUnitLabel, formatField, formatNumber, IFieldSpec, parseField } from '../../saengineSoil/browser/soilDocument.js';
+import { fieldPlaceholder, fieldUnitLabel, formatField, formatNumber, IFieldSpec, parseField } from '../../saengineProject/browser/fieldSpec.js';
 import { convertTableCells, convertTextNodes } from '../../saengineProject/browser/displayUnitsTable.js';
 import { displayUnit } from '../../../services/saengineProject/common/displayUnits.js';
 import {
 	checkMep, DISCIPLINES, disciplineLabel, EMPTY_CONTEXT, EQUIPMENT_KINDS, EQUIPMENT_PRESETS, equipmentArea, equipmentKindLabel, equipmentPressure, findHost, formatUtilisation, guessDiscipline, hostKindLabel, hostStory, IClash, IEquipment, IEquipmentPreset,
-	IIfcModel, IImportIfcRequest, IMep, IMepContext, IMepContextTexts, IMepProblem, IMepReport, IMepRequest, IOpening, IShaft, MEP_IFC_FOLDER, MEP_IMPORT_IFC_COMMAND, MEP_REPORT_COMMAND, MEP_SUGGEST_SLEEVES_COMMAND, MEP_SUMMARY_FILE, mepSummary, mepSummaryFile,
+	IIfcModel, IImportIfcRequest, IMep, IMepContext, IMepContextTexts, IMepProblem, IMepReport, IMepRequest, IMepSummaryFile, IOpening, IShaft, MEP_IFC_FOLDER, MEP_IMPORT_IFC_COMMAND, MEP_REPORT_COMMAND, MEP_SUGGEST_SLEEVES_COMMAND, MEP_SUMMARY_FILE, mepSummary, mepSummaryFile, mergeMepSummary,
 	allEquipment, equipmentOwnerLabel, IEquipmentLoad, newEquipment, newShaft, newSleeve, OPENING_KINDS, OPENING_SHAPES, openingKindLabel, openingPoint, openingShapeLabel, parseMep, plinthWeight, Point, polygonArea, readIfcImport, readMepContext, readMepReport, readSleeveSuggestions, serializeMep, shaftOnStory, sleeveForClash,
 	idError, isOpenClash, isPartlyChecked, IStory, NON_BUILDING_TYPES, nextId, storyAt, storyElements, storyLoads, utilisationBand,
 } from './mepDocument.js';
@@ -95,6 +97,7 @@ import { problemsOf, roofStory, storyAbove } from './mepRead.js';
 import { ensureStoryUses, fillDown, fillStoryUses, isOccupied, STORY_USE_KEYS, storyUseLabel, StoryUseKey, storyUseOf, storyUsesOf } from './storyUses.js';
 import { activeCodeName, defaultCodeName } from '../../../services/saengineProject/common/activeCodePack.js';
 import { ISaengineModelSelectionService } from '../../../services/saengineProject/common/modelSelection.js';
+import { MepDiscipline, registeredMepDisciplines } from './mepDisciplines.js';
 import { ISystemBrowserState, MEP_SYSTEMS_COMMAND, readSystemsReport, renderSystemBrowser } from './systemBrowserView.js';
 
 type View = 'plan' | 'data' | 'results' | 'systems';
@@ -109,8 +112,20 @@ const DRAG_ATTRIBUTES: { readonly [K in DragKind]: string } = {
 	fireRiser: 'data-fire-riser', firePump: 'data-fire-pump', fireTank: 'data-fire-tank', equipment: 'data-equipment', shaft: 'data-shaft',
 };
 
-/** What the editor shows: the coordination of the services with the structure, or one discipline's set-up. */
-type Discipline = 'coordination' | 'plumbing' | 'hvac' | 'electrical' | 'fire';
+type Discipline = MepDiscipline;
+
+/** Whether this build has the views of `discipline`. */
+function hasDiscipline(discipline: Discipline): boolean {
+	return !registeredMepDisciplines.size || registeredMepDisciplines.has(discipline);
+}
+
+/** The branches of mep.json this program changes; undefined when it may change all of it. */
+const EDITED_BRANCHES = partBranches(thisProgram, 'mep');
+
+/** Whether this program may change the top-level value `branch` of mep.json. */
+function mayEdit(branch: string): boolean {
+	return !EDITED_BRANCHES || EDITED_BRANCHES.includes(branch);
+}
 
 const DISCIPLINE_VIEWS: readonly { readonly discipline: Discipline; readonly label: string }[] = [
 	{ discipline: 'coordination', label: localize('mep.disciplineCoordination', "Coordination") },
@@ -242,7 +257,7 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 	private story: string | undefined;
 	private selection: MepSelection | undefined;
 	private selectedClash: string | undefined;
-	private discipline: Discipline = 'coordination';
+	private discipline: Discipline = DISCIPLINE_VIEWS.find(d => hasDiscipline(d.discipline))?.discipline ?? 'coordination';
 	private readonly _onDidChangePartSection = this._register(new Emitter<void>());
 	readonly onDidChangePartSection = this._onDidChangePartSection.event;
 
@@ -422,7 +437,7 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 		this.disciplineControl = this._register(new RibbonSegmentedModel({
 			id: 'saengine.mep.discipline',
 			ariaLabel: localize('mep.disciplineAria', "Discipline"),
-			items: DISCIPLINE_VIEWS.map(({ discipline, label }) => ({ id: discipline, label })),
+			items: DISCIPLINE_VIEWS.filter(d => hasDiscipline(d.discipline)).map(({ discipline, label }) => ({ id: discipline, label })),
 			selectedId: this.discipline,
 		}));
 		this._register(this.disciplineControl.onDidSelect(id => this.showDiscipline(id as Discipline)));
@@ -442,7 +457,7 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 		this.viewControl = this._register(new RibbonSegmentedModel({
 			id: 'saengine.mep.views',
 			ariaLabel: localize('mep.viewsAria', "MEP view"),
-			items: VIEWS.map(({ view, label, icon }) => ({ id: view, label, icon })),
+			items: VIEWS.filter(({ view }) => view !== 'systems' || hasDiscipline('coordination')).map(({ view, label, icon }) => ({ id: view, label, icon })),
 			selectedId: this.view,
 		}));
 		this._register(this.viewControl.onDidSelect(id => this.showView(id as View)));
@@ -524,12 +539,12 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 			this.showView(section);
 			return;
 		}
-		if (section === 'systems' && this.document) {
+		if (section === 'systems' && this.document && hasDiscipline('coordination')) {
 			this.showView('systems');
 			return;
 		}
 		const discipline = DISCIPLINE_VIEWS.find(d => d.discipline === section)?.discipline;
-		if (discipline && this.document) {
+		if (discipline && hasDiscipline(discipline) && this.document) {
 			if (this.view === 'systems') {
 				this.view = 'plan';
 			}
@@ -736,11 +751,12 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 		if (!model || !this.document || model.isDisposed()) {
 			return;
 		}
-		const text = serializeMep(this.document);
+		const text = this.textToWrite(model, this.document);
 		if (text === model.getValue()) {
 			return;
 		}
-		if (structural && CommandsRegistry.getCommand(ACTIONS_RUN_COMMAND) && CommandsRegistry.getCommand(ACTIONS_APPLY_COMMAND)) {
+		// The action writes the whole part: a program that changes branches of it edits the text itself.
+		if (structural && !EDITED_BRANCHES && CommandsRegistry.getCommand(ACTIONS_RUN_COMMAND) && CommandsRegistry.getCommand(ACTIONS_APPLY_COMMAND)) {
 			const value: unknown = JSON.parse(text);
 			this.pendingActions++;
 			this.actionQueue = this.actionQueue.then(() => this.commitThroughAction(model, text, value)).finally(() => this.pendingActions--);
@@ -748,10 +764,30 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 		}
 		if (this.pendingActions) {
 			// After the structural edits sent before it, so the engine's change does not overwrite it.
-			this.actionQueue = this.actionQueue.then(() => this.writeText(model, this.document ? serializeMep(this.document) : text));
+			this.actionQueue = this.actionQueue.then(() => this.writeText(model, this.document ? this.textToWrite(model, this.document) : text));
 			return;
 		}
 		this.writeText(model, text);
+	}
+
+	/** The file's text with `document` in it: of a program that works on branches of it, only those change. */
+	private textToWrite(model: ITextModel, document: IMep): string {
+		const text = serializeMep(document);
+		if (!EDITED_BRANCHES || isUnstarted(model.getValue(), 'mep')) {
+			return text;
+		}
+		const current = JSON.parse(model.getValue());
+		const taken = takeBranches(current, JSON.parse(text), EDITED_BRANCHES);
+		return taken === current ? model.getValue() : JSON.stringify(taken, undefined, '\t') + '\n';
+	}
+
+	/** Says where `discipline` is edited when this build has no views for it. */
+	private isElsewhere(discipline: Discipline): boolean {
+		if (hasDiscipline(discipline)) {
+			return false;
+		}
+		this.notificationService.info(localize('mep.editedIn', "This is edited in {0}.", SUITE_PROGRAMS.find(p => p.id === discipline)?.name ?? 'SAEngine'));
+		return true;
 	}
 
 	/** Writes `text` to the text model as one undoable edit. */
@@ -795,7 +831,7 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 		if (!outcome?.ok) {
 			const failed = outcome?.results[outcome.failedStep ?? 0];
 			reason = reason ?? failed?.problems[0]?.reason ?? failed?.message ?? '';
-			this.writeText(model, this.document ? serializeMep(this.document) : text);
+			this.writeText(model, this.document ? this.textToWrite(model, this.document) : text);
 			this.notificationService.warn(localize('mep.refused', "MEP saved as edited, not checked by the engine yet: {0}", reason));
 			return;
 		}
@@ -1507,7 +1543,7 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 			return;
 		}
 		const resolved = this.findSelectionById(document, elementId);
-		if (!resolved) {
+		if (!resolved || this.isElsewhere(resolved.discipline)) {
 			return;
 		}
 		this.flush();
@@ -1652,7 +1688,7 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 	private writeSummary(document: IMep, sourceTexts: IMepContextTexts): void {
 		const model = this.model;
 		const report = this.reportState === 'ok' ? this.report : undefined;
-		if (!report || !model || !this.resource || this.input?.isDirty() || this.document !== document) {
+		if (!(report || thisProgram) || !model || !this.resource || this.input?.isDirty() || this.document !== document) {
 			return;
 		}
 		// Once, when every discipline the file has has answered: written report by report, the
@@ -1661,12 +1697,42 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 			return;
 		}
 		const failures = this.disciplineFailures(document);
-		const plumbing = failures.plumbing !== undefined && this.plumbingReport ? { plumbing: plumbingSummaryFile(document, this.plumbingReport) } : {};
-		const hvac = failures.hvac !== undefined && this.hvacReport ? { hvac: hvacSummaryFile(document, this.hvacReport) } : {};
-		const electrical = failures.electrical !== undefined && this.electricalReport ? { electrical: electricalSummaryFile(document, this.electricalReport) } : {};
-		const fire = failures.fire !== undefined && this.fireReport ? { fire: fireSummaryFile(document, this.fireReport) } : {};
-		const content = JSON.stringify({ ...mepSummaryFile(document, report, model.getValue(), new Date(), sourceTexts), ...plumbing, ...hvac, ...electrical, ...fire }, undefined, '\t') + '\n';
-		this.fileService.writeFile(joinPath(dirname(this.resource), MEP_SUMMARY_FILE), VSBuffer.fromString(content)).catch(() => { /* the part list then shows the count only */ });
+		const sections: { [discipline: string]: object } = {};
+		if (failures.plumbing !== undefined && this.plumbingReport) {
+			sections.plumbing = plumbingSummaryFile(document, this.plumbingReport);
+		}
+		if (failures.hvac !== undefined && this.hvacReport) {
+			sections.hvac = hvacSummaryFile(document, this.hvacReport);
+		}
+		if (failures.electrical !== undefined && this.electricalReport) {
+			sections.electrical = electricalSummaryFile(document, this.electricalReport);
+		}
+		if (failures.fire !== undefined && this.fireReport) {
+			sections.fire = fireSummaryFile(document, this.fireReport);
+		}
+		const coordination = report && mepSummaryFile(document, report, model.getValue(), new Date(), sourceTexts);
+		const file = joinPath(dirname(this.resource), MEP_SUMMARY_FILE);
+		const write = async (summary: object) => {
+			await this.fileService.writeFile(file, VSBuffer.fromString(JSON.stringify(summary, undefined, '\t') + '\n'));
+		};
+		if (!thisProgram) {
+			write({ ...coordination, ...sections }).catch(() => { /* the part list then shows the count only */ });
+		} else if (coordination || Object.keys(sections).length) {
+			void this.writeOwnSummary(file, coordination, sections, model.getValue(), sourceTexts, write);
+		}
+	}
+
+	/** {@link writeSummary} in a program of one discipline: the other programs' sections stay. */
+	private async writeOwnSummary(file: URI, coordination: IMepSummaryFile | undefined, sections: { readonly [discipline: string]: object }, mepText: string, sourceTexts: IMepContextTexts, write: (summary: object) => Promise<void>): Promise<void> {
+		try {
+			const before = await this.fileService.readFile(file).then(content => content.value.toString(), () => undefined);
+			const summary = mergeMepSummary(before, coordination, sections, mepText, sourceTexts);
+			if (summary) {
+				await write(summary);
+			}
+		} catch {
+			// the part list then shows the count only
+		}
 	}
 
 	/**
@@ -1809,7 +1875,8 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 		const key = `${primary.map(a => a.id).join()}|${secondary.map(a => a.id).join()}`;
 		if (key !== this.actionsKey) {
 			this.actionsKey = key;
-			frame.setActions(primary, secondary);
+			// The openings are the coordination's: another program offers them only while it may add them.
+			frame.setActions(mayEdit('openings') ? primary : primary.filter(a => a !== this.riserSleevesAction && a !== this.ductOpeningsAction && a !== this.elecOpeningsAction && a !== this.fireSleevesAction), secondary);
 		}
 	}
 
@@ -1847,6 +1914,9 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 			return;
 		}
 		this.totalCells.clear();
+		if (this.view === 'data' && !hasDiscipline('coordination') && mayEdit('storyUses')) {
+			this.renderStoryUseTable(document);
+		}
 		if (this.view === 'systems') {
 			renderSystemBrowser(
 				this.viewElement,
@@ -2429,6 +2499,10 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 
 	/** A storey's use from Storey use, as a link to that table. */
 	private storyUseLink(cell: HTMLElement, use: string): void {
+		if (!hasDiscipline('coordination')) {
+			append(cell, $('span', undefined, storyUseLabel(use)));
+			return;
+		}
 		const link = append(cell, $<HTMLButtonElement>('button.mep-link', { type: 'button', title: localize('mep.storyUseLinkTitle', "Set in Coordination › Storey use: click to edit it there") }, storyUseLabel(use)));
 		this.viewDisposables.add(addDisposableListener(link, EventType.CLICK, () => this.openStoryUses()));
 	}
@@ -2442,11 +2516,15 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 	private storyUsesPrompt(section: HTMLElement): void {
 		const document = this.document;
 		const stories = this.context.stories;
-		if (!document || !stories.length || storyUsesOf(document).length) {
+		// A program that may set the uses has their table above.
+		if (!document || !stories.length || storyUsesOf(document).length || (!hasDiscipline('coordination') && mayEdit('storyUses'))) {
 			return;
 		}
 		const note = append(section, $('p.mep-note.warning'));
 		append(note, $('span', undefined, localize('mep.storyUsesPrompt', "Each storey's use is entered once for the plumbing, HVAC, electrical and fire services, in Coordination › Storey use: the top storey is the roof (not occupied, left out by every service) and Fill down copies a use to the storeys below. ")));
+		if (!hasDiscipline('coordination')) {
+			return;
+		}
 		const button = append(note, $<HTMLButtonElement>('button.mep-link', { type: 'button' }, localize('mep.storyUsesPromptButton', "Set the Storey Uses Once")));
 		this.viewDisposables.add(addDisposableListener(button, EventType.CLICK, () => {
 			fillStoryUses(document, stories, 'residential');
@@ -3628,8 +3706,12 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 			'fire.risers': 'fireRiser', 'fire.pumps': 'firePump', 'fire.tanks': 'fireTank',
 		};
 		const disciplineKind = match?.groups?.list ? kinds[match.groups.list] : undefined;
+		const discipline = problem.path.startsWith('plumbing.') ? 'plumbing' : problem.path.startsWith('hvac.') ? 'hvac' : problem.path.startsWith('electrical.') ? 'electrical' : problem.path.startsWith('fire.') ? 'fire' : 'coordination';
+		if (this.isElsewhere(discipline)) {
+			return;
+		}
 		this.cancelDrawing(false);
-		this.discipline = problem.path.startsWith('plumbing.') ? 'plumbing' : problem.path.startsWith('hvac.') ? 'hvac' : problem.path.startsWith('electrical.') ? 'electrical' : problem.path.startsWith('fire.') ? 'fire' : 'coordination';
+		this.discipline = discipline;
 		if (disciplineKind && disciplineKind !== 'element') {
 			const selection: MepSelection = { kind: disciplineKind, index };
 			this.selection = selection;
@@ -3684,7 +3766,7 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 	}
 
 	private showDiscipline(discipline: Discipline): void {
-		if (discipline === this.discipline) {
+		if (discipline === this.discipline || this.isElsewhere(discipline)) {
 			return;
 		}
 		this.flush();
@@ -4146,10 +4228,10 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 			return;
 		}
 		const p = () => ensurePlumbing(document);
-		const section = this.section(localize('plb.wetRooms', "Wet rooms of the architecture"), rooms.wetRooms.length, {
+		const section = this.section(localize('plb.wetRooms', "Wet rooms of the architecture"), rooms.wetRooms.length, CommandsRegistry.getCommand('saengine.architecture.open') ? {
 			label: localize('plb.openArchitecture', "Open Architecture"),
 			run: () => void this.commandService.executeCommand('saengine.architecture.open', { story: this.story }),
-		});
+		} : undefined);
 		append(section, $('p.mep-note', undefined, localize('plb.wetRoomsNote', "Rooms marked wet in 6 BIM › Architecture, with the architecture's areas. The kind is found from the room's name; choose another to change the fixtures counted.")));
 		const table = append(append(section, $('.mep-table-scroll')), $('table.mep-table.plb-wet-rooms'));
 		this.tableHead(table, [

@@ -11,7 +11,7 @@ import { localize } from '../../../../nls.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
-import { ISaengineProgram, ownsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
+import { ISaengineProgram, ownsPart, partBranches, showsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { IPartSectionOptions } from '../../../services/saengineProject/common/partSections.js';
 import { IPartStatus, nextStep, PartState } from '../../../services/saengineProject/common/partStatus.js';
@@ -50,10 +50,10 @@ const GROUPS: readonly { readonly id: string; readonly label: () => string; read
 
 /**
  * The groups of `parts` (a project's parts, in workflow order); a part outside every group gets its own.
- * A separate program shows only the parts it owns, under their numbers in the project.
+ * A separate program shows only the parts it works on, under their numbers in the project.
  */
 export function partGroups(parts: readonly IProjectPart[], program: ISaengineProgram | null | undefined = thisProgram): IPartGroup[] {
-	const entries = parts.map((part, index) => ({ number: index + 1, part, name: partName(part) })).filter(entry => ownsPart(program, entry.part.id));
+	const entries = parts.map((part, index) => ({ number: index + 1, part, name: partName(part) })).filter(entry => showsPart(program, entry.part.id));
 	const groups: IPartGroup[] = GROUPS.map(group => ({
 		id: group.id,
 		label: group.label(),
@@ -67,9 +67,9 @@ export function partGroups(parts: readonly IProjectPart[], program: ISaenginePro
 	return groups.filter(group => group.parts.length);
 }
 
-/** The next step in the parts this program owns. */
+/** The next step in the parts this program works on. */
 export function nextOwnStep(statuses: readonly IPartStatus[], program: ISaengineProgram | null | undefined = thisProgram): ReturnType<typeof nextStep> {
-	return nextStep(statuses, part => ownsPart(program, part));
+	return nextStep(statuses, part => showsPart(program, part));
 }
 
 /**
@@ -107,9 +107,19 @@ const ARCHITECTURE_INPUT = 'workbench.input.saengine.architecture';
  * nor for a part another program owns (it has one page here).
  */
 export function partSections(partId: string, program: ISaengineProgram | null | undefined = thisProgram): readonly IPartSection[] {
-	if (!ownsPart(program, partId)) {
+	if (!showsPart(program, partId)) {
 		return [];
 	}
+	const branches = partBranches(program, partId);
+	return branches ? allPartSections(partId, program).filter(entry => branches.includes(entry.id)) : allPartSections(partId, program);
+}
+
+function allPartSections(partId: string, program: ISaengineProgram | null | undefined): readonly IPartSection[] {
+	// Walls, doors, windows and rooms: 05 Floor Plan/architecture.json in its own editor (saengineCad).
+	// The entry stands under 06 BIM, and in the program of the floor plan alone under that.
+	const architecture: readonly IPartSection[] = !ownsPart(program, 'floorPlan') ? [] : [
+		{ id: 'architecture', label: localize('partSection.bimArchitecture', "Architecture"), command: 'saengine.architecture.open', typeId: ARCHITECTURE_INPUT },
+	];
 	switch (partId) {
 		case 'settings': return [
 			{ id: 'code', label: localize('partSection.settingsCode', "Code, Occupancy, Construction, Site"), sections: ['project', 'occupancy', 'construction', 'site'] },
@@ -131,20 +141,23 @@ export function partSections(partId: string, program: ISaengineProgram | null | 
 			{ id: 'grids', label: localize('partSection.floorPlanGrids', "Grids & Stories"), editorId: GRIDS_EDITOR_ID },
 			{ id: 'plan', label: localize('partSection.floorPlanPlan', "Plan"), typeId: FLOOR_PLAN_INPUT },
 			{ id: 'members', label: localize('partSection.floorPlanMembers', "Members Table"), command: 'saengine.floorPlan.openMembersTable', typeId: MEMBERS_TABLE_INPUT },
+			...(ownsPart(program, 'bim') ? [] : architecture),
 		];
 		case 'bim': return [
 			{ id: '3d', label: localize('partSection.bim3d', "3D View"), sections: ['3d'] },
 			{ id: 'additions', label: localize('partSection.bimAdditions', "Additions"), sections: ['additions'] },
 			{ id: 'summary', label: localize('partSection.bimSummary', "Summary"), sections: ['summary'] },
-			// Walls, doors, windows and rooms: 05 Floor Plan/architecture.json in its own editor (saengineCad).
-			{ id: 'architecture', label: localize('partSection.bimArchitecture', "Architecture"), command: 'saengine.architecture.open', typeId: ARCHITECTURE_INPUT },
+			...architecture,
 		];
+		// Each service has a program of its own, which shows its branch; SAEngine Coordination has the rest.
 		case 'mep': return [
 			{ id: 'coordination', label: localize('partSection.mepCoordination', "Coordination"), sections: ['coordination'] },
-			{ id: 'plumbing', label: localize('partSection.mepPlumbing', "Plumbing"), sections: ['plumbing'] },
-			{ id: 'hvac', label: localize('partSection.mepHvac', "HVAC"), sections: ['hvac'] },
-			{ id: 'electrical', label: localize('partSection.mepElectrical', "Electrical"), sections: ['electrical'] },
-			{ id: 'fire', label: localize('partSection.mepFire', "Fire"), sections: ['fire'] },
+			...(ownsPart(program, 'mep') && program ? [] : [
+				{ id: 'plumbing', label: localize('partSection.mepPlumbing', "Plumbing"), sections: ['plumbing'] },
+				{ id: 'hvac', label: localize('partSection.mepHvac', "HVAC"), sections: ['hvac'] },
+				{ id: 'electrical', label: localize('partSection.mepElectrical', "Electrical"), sections: ['electrical'] },
+				{ id: 'fire', label: localize('partSection.mepFire', "Fire"), sections: ['fire'] },
+			]),
 			{ id: 'systems', label: localize('partSection.mepSystems', "Systems"), sections: ['systems'] },
 			{ id: 'data', label: localize('partSection.mepData', "Data"), sections: ['data'] },
 			{ id: 'results', label: localize('partSection.mepResults', "Results"), sections: ['results'] },
@@ -240,7 +253,7 @@ export async function openPartSection(project: ISaengineProject, part: IProjectP
 	readonly commandService: ICommandService;
 }, options?: { readonly preserveFocus?: boolean }): Promise<void> {
 	const resource = partResource(project, part);
-	if (!ownsPart(thisProgram, part.id)) {
+	if (!showsPart(thisProgram, part.id)) {
 		await openForeignPart(project, part, services.editorService, options?.preserveFocus);
 	} else if (entry.command) {
 		await services.commandService.executeCommand(entry.command);
@@ -338,7 +351,7 @@ export async function openPart(project: ISaengineProject, part: IProjectPart, se
 	readonly commandService: ICommandService;
 }, options?: { readonly preserveFocus?: boolean }): Promise<void> {
 	const resource = partResource(project, part);
-	if (!ownsPart(thisProgram, part.id)) {
+	if (!showsPart(thisProgram, part.id)) {
 		await openForeignPart(project, part, services.editorService, options?.preserveFocus);
 	} else if (resource) {
 		await services.editorService.openEditor({ resource, options: { pinned: true, preserveFocus: options?.preserveFocus, override: partEditorIds.get(part.id) } });

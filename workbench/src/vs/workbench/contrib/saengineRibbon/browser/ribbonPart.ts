@@ -16,7 +16,7 @@ import { basename } from '../../../../base/common/resources.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize, localize2 } from '../../../../nls.js';
 import { Action2, IMenu, IMenuService, isIMenuItem, isISubmenuItem, MenuId, MenuRegistry, registerAction2 } from '../../../../platform/actions/common/actions.js';
-import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
+import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IContextKey, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
 import { IHoverService } from '../../../../platform/hover/browser/hover.js';
@@ -57,6 +57,7 @@ import {
 	getRibbonGroupWhen,
 	getRibbonItemHint,
 	getVisibleRibbonTabs,
+	isCommandOfBuild,
 	IRibbonCustomGroup,
 	isRibbonHidden,
 	IRibbonGroupModel,
@@ -92,11 +93,6 @@ const DRAFT_EDITOR_IDS: ReadonlySet<string> = new Set([
 	SAENGINE_EDITOR_IDS.floorPlan,
 	SAENGINE_EDITOR_IDS.cad,
 ]);
-
-/** Whether this build has the command `id`; only the parts' own commands can be missing. */
-function isCommandOfBuild(id: string): boolean {
-	return !id.startsWith('saengine.') || !!CommandsRegistry.getCommand(id);
-}
 
 let ribbonInstance: SaengineRibbonContribution | undefined;
 

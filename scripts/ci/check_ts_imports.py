@@ -8,7 +8,8 @@
 The sister of check_imports.py. Every SAEngine file below ``workbench/src/vs`` belongs to the shared
 interface or to one program, and the rest of the workbench (Code - OSS) counts as shared. Shared
 code imports only shared code, with no exception: a program is built without the others, so such an
-import would not compile there. A program imports shared code and itself; ``ts-import-baseline.json``
+import would not compile there. A program imports shared code and itself (the app with every program
+may import them all); ``ts-import-baseline.json``
 lists the program-to-program imports that existed when the rule started, and can only get shorter.
 
 Type-only and dynamic imports count too, and so do the tests.
@@ -22,6 +23,7 @@ import posixpath
 import re
 import sys
 from collections import Counter
+from functools import cache
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -32,6 +34,15 @@ SHARED = "shared"
 #: The entry files, which list the programs of a build: they may import anything.
 LISTS = "lists"
 
+#: The single app with every program: Run All, the New Project wizard, the assistant. It may import
+#: the programs, and none of them may import it.
+APP = "app"
+
+
+def _in(folder: str, owner: str, *names: str) -> dict[str, str]:
+    return {f"workbench/contrib/saengine{folder}/{name}": owner for name in names}
+
+
 #: Path prefix (below ``workbench/src/vs``) -> owner; the longest prefix wins. A test belongs to the
 #: owner of the file it is named after ("contrib/x/test/browser/a.test.ts": "contrib/x/browser/a").
 OWNERS = {
@@ -39,35 +50,69 @@ OWNERS = {
     "workbench/workbench.common.main.ts": LISTS,
     "workbench/workbench.desktop.main.ts": LISTS,
     "workbench/saengine.programs.": LISTS,
-    # Pages of single programs that still live among the shared project screens.
-    "workbench/contrib/saengineProject/browser/actions.": "hub",
-    "workbench/contrib/saengineProject/browser/newBuilding": "hub",
-    "workbench/contrib/saengineProject/browser/drawing": "drawings",
-    "workbench/contrib/saengineProject/browser/exports.": "drawings",
-    "workbench/contrib/saengineProject/browser/exportsEditor.": "drawings",
-    "workbench/contrib/saengineProject/browser/importReport": "bim",
-    "workbench/contrib/saengineProject/browser/revitLink": "bim",
-    "workbench/contrib/saengineProject/browser/structuralImport": "bim",
-    "workbench/contrib/saengineProject/browser/u3Panels.": "drawings",
     **{
         f"workbench/contrib/saengine{name}/": SHARED
         for name in ("Feedback", "Model", "Project", "Ribbon", "SaveStatus", "Update")
     },
-    # The ribbon tools of every program that has no file of its own yet.
-    "workbench/contrib/saengineRibbon/browser/ribbonCatalogGroups.": "hub",
-    "workbench/contrib/saengineRibbon/browser/u6eDataPanels.": "hub",
-    "workbench/contrib/saengineAi/": "hub",
-    "workbench/contrib/saengineAutomation/": "hub",
-    "workbench/contrib/saengineOffice/": "hub",
-    "workbench/contrib/saengineSoil/": "soil",
-    "workbench/contrib/saengineLibrary/": "libraries",
-    "workbench/contrib/saengineCad/": "floorplan",
-    "workbench/contrib/saengineStructure/": "bim",
-    "workbench/contrib/saengineMep/": "coordination",
-    "workbench/contrib/saengineFem/": "fem",
-    "workbench/contrib/saengineSubstructure/": "substructure",
-    "workbench/contrib/saengineBoq/": "boq",
-    "workbench/contrib/saengineReport/": "drawings",
+    # Pages of single programs that live among the shared project screens.
+    **_in("Project", APP, "browser/actions.", "browser/newBuilding"),
+    **_in("Project", APP, "electron-browser/newBuilding"),
+    **_in("Project", "drawings", "browser/drawing", "browser/exports.", "browser/exportsEditor."),
+    **_in("Project", "drawings", "browser/media/drawings.", "browser/media/exportsEditor."),
+    **_in("Project", "drawings", "browser/u3Panels."),
+    **_in("Project", "bim", "browser/importReport", "browser/media/importReport."),
+    **_in("Project", "bim", "browser/revitLink.contribution.", "browser/structuralImport"),
+    # The ribbon tools and windows of no single program.
+    **_in("Ribbon", APP, "browser/ribbonCatalogGroups.", "browser/u6eDataPanels."),
+    **_in("Ribbon", APP, "browser/verificationPanel."),
+    **_in("Ai", APP, ""),
+    **_in("Automation", APP, ""),
+    **_in("Automation", SHARED, "common/", "electron-browser/automationActions."),
+    **_in("Automation", SHARED, "electron-browser/automationBackend."),
+    # One editor with a tab for each program's tool, and what it asks the engine.
+    **_in("Office", SHARED, ""),
+    **_in("Office", "bim", "browser/bimStudies."),
+    **_in("Soil", "soil", ""),
+    # Four programs' editors, and the forms for the project's JSON files that several open.
+    **_in("Library", "libraries", ""),
+    **_in("Library", SHARED, "browser/jsonDocumentEditor.", "browser/schemaForm."),
+    **_in("Library", SHARED, "browser/libraryEditorInput.", "browser/libraryEditors."),
+    **_in("Library", SHARED, "browser/media/libraryEditor.", "browser/codePacksModel."),
+    **_in("Library", SHARED, "browser/hazardLookup.", "common/"),
+    **_in("Library", "codes", "browser/codePacks", "browser/codeValuesModel.", "browser/codes"),
+    **_in("Library", "codes", "browser/media/codePacks.", "browser/settings"),
+    **_in("Library", "codes", "electron-browser/packages."),
+    **_in("Library", "floorplan", "browser/grids", "browser/structureEditor."),
+    **_in("Library", "bim", "browser/bim", "browser/buildingEditor.", "browser/ifcDataPanels."),
+    **_in("Library", "bim", "electron-browser/bimBackend."),
+    **_in("Cad", "floorplan", ""),
+    **_in("Structure", "floorplan", ""),
+    # One editor for the coordination and the four services; each program registers its own.
+    **_in("Mep", SHARED, ""),
+    **_in("Mep", "coordination", "browser/coordination.", "browser/coordinationRibbon"),
+    **_in("Mep", "coordination", "browser/mepDataPanels.contribution."),
+    **_in("Mep", "coordination", "electron-browser/mepBackend."),
+    **{
+        f"workbench/contrib/saengineMep/{name}": program
+        for program in ("plumbing", "hvac", "electrical", "fire")
+        for name in (
+            f"browser/{program}.",
+            f"browser/{program}DataPanels.",
+            f"browser/{program}Ribbon",
+            f"electron-browser/{program}Backend.",
+        )
+    },
+    **_in("Mep", "hvac", "browser/energyDataPanels.", "browser/environmentDataPanels."),
+    **_in("Fem", "fem", ""),
+    **_in("Fem", APP, "browser/runAllTitleBar.", "electron-browser/runAll"),
+    # The charts, and the 3D view (in the trees of the programs that have packages/fem-viewer).
+    **_in("Fem", SHARED, "browser/femChart.", "browser/femChartData.", "browser/media/femChart."),
+    **_in("Fem", SHARED, "browser/viewerModule.", "browser/viewerTools."),
+    **_in("Fem", SHARED, "browser/media/viewerTools."),
+    **_in("Substructure", "substructure", ""),
+    **_in("Boq", "boq", ""),
+    **_in("Report", "drawings", ""),
+    **_in("Report", SHARED, "browser/reportBuild."),
 }
 
 _IMPORT = re.compile(
@@ -81,6 +126,7 @@ class UnknownFolder(ValueError):
     """A SAEngine folder that no entry of OWNERS covers."""
 
 
+@cache
 def owner(path: str) -> str:
     """The program (or ``shared``/``lists``) that a file (a path below src/vs) belongs to."""
     path = path.replace("/test/", "/", 1)
@@ -110,7 +156,7 @@ def wrong_way(source: Path = SOURCE) -> set[str]:
         if "saengine" not in text and "saengine" not in path:
             continue
         here = owner(path)
-        if here == LISTS:
+        if here in (LISTS, APP):
             continue
         for target in imports_of(path, text):
             if owner(target) not in (SHARED, here):

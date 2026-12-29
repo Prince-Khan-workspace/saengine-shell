@@ -5,7 +5,7 @@
 
 import { $, append } from '../../../../base/browser/dom.js';
 import { localize } from '../../../../nls.js';
-import { formatNumber } from '../../saengineSoil/browser/soilDocument.js';
+import { formatNumber } from '../../saengineProject/browser/fieldSpec.js';
 import { elecKindLabel, electricalFailures, IElectricalReport, IRunResult, loadBreakdownText, riserKindLabel } from './electricalDocument.js';
 import { openingsTable, shaftsTable } from './hvacResults.js';
 import { barChart, checksTable, IResultsHost, noteSection, resultSection, statusCell, tiles, utilisationCell, value } from './mepResults.js';

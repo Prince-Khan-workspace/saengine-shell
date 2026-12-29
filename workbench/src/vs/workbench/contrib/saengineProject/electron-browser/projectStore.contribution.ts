@@ -15,7 +15,8 @@ import { FileOperationError, FileOperationResult, IFileService, IWriteFileOption
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
 import { IProductService } from '../../../../platform/product/common/productService.js';
-import { editableValues, ISaengineProgram, otherChanges, ownsPart, programOf, programOfPart } from '../../../../platform/saengine/common/program.js';
+import { isUnstarted } from '../../../services/saengineProject/common/partStatus.js';
+import { editableValues, ISaengineProgram, otherChanges, otherFirstValues, ownsPart, programOf, programOfPart } from '../../../../platform/saengine/common/program.js';
 import { IProjectStoreService, isNewerFormat, isStoreFile, IStoreFile, newerFormatMessage, PROJECT_STORE_FILES, projectFileWriter, StoreBase } from '../../../../platform/saengine/common/projectStore.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { IFilesConfigurationService } from '../../../services/filesConfiguration/common/filesConfigurationService.js';
@@ -136,7 +137,9 @@ export class ProjectStoreContribution extends Disposable implements IWorkbenchCo
 		const allowed = editableValues(this.program, part.id);
 		if (allowed.length && basename(resource) === part.mainFile) {
 			const current = await this.fileService.readFile(resource);
-			const others = otherChanges(current.value.toString(), content.toString(), allowed);
+			const text = current.value.toString();
+			// A part nobody has started yet holds its name only: the first program to work on it writes the rest.
+			const others = isUnstarted(text, part.id) ? otherFirstValues(content.toString(), allowed) : otherChanges(text, content.toString(), allowed);
 			if (others && !others.length) {
 				return base === 'any' ? { mtime: current.mtime, size: current.size } : base;
 			}

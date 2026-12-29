@@ -5,12 +5,14 @@
 
 import assert from 'assert';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
-import { editableValues, ISaengineProgram, mayChange, otherChanges, ownsPart, programOf, programOfPart } from '../../common/program.js';
+import { editableValues, ISaengineProgram, mayChange, otherChanges, otherFirstValues, ownsPart, partBranches, programOf, programOfPart, showsPart, SUITE_PROGRAMS, takeBranches } from '../../common/program.js';
 
 const SOIL: ISaengineProgram = {
 	id: 'soil', name: 'SAEngine Soil', parts: ['soil'], homePart: 'soil',
 	mayEdit: { settings: ['site.location', 'site.zoneCoefficient', 'site.windSpeed', 'foundation.allowableBearing', 'codePack'] },
 };
+
+const HVAC: ISaengineProgram = { id: 'hvac', name: 'SAEngine HVAC', parts: [], homePart: 'mep', mayEdit: { mep: ['hvac', 'storyUses'], settings: ['site.location'] } };
 
 suite('SAEngine - program identity', () => {
 
@@ -34,6 +36,35 @@ suite('SAEngine - program identity', () => {
 			site: mayChange(SOIL, 'settings', ['site.location', 'site.siteClass']),
 			owner: programOfPart('settings')?.name,
 		}, { program: SOIL, owns: [true, false, false, false], bim: [], bearing: true, site: false, owner: 'SAEngine Codes' });
+	});
+
+	test('a program of one branch of a part shows the part and changes only its branch', () => {
+		const mep = { schema: 'saengine.mep/1', hvac: { zones: [1] }, plumbing: { tanks: [] } };
+		assert.deepStrictEqual({
+			shows: ['mep', 'settings', 'soil'].map(part => showsPart(HVAC, part)),
+			branches: [partBranches(HVAC, 'mep'), partBranches(HVAC, 'settings'), partBranches(SOIL, 'soil'), partBranches(null, 'mep')],
+			below: mayChange(HVAC, 'mep', ['hvac.zones', 'storyUses']),
+			other: mayChange(HVAC, 'mep', ['hvac', 'plumbing.tanks']),
+			sameStart: mayChange(HVAC, 'mep', ['hvacDesign']),
+			taken: takeBranches(mep, { hvac: { zones: [2] }, plumbing: {}, storyUses: { G: 'shop' } }, ['hvac', 'storyUses']),
+			removed: takeBranches(mep, {}, ['hvac']),
+			unchanged: takeBranches(mep, { hvac: { zones: [1] }, plumbing: 1 }, ['hvac']) === mep,
+			firstSave: otherFirstValues(JSON.stringify({ schema: 'saengine.mep/1', hvac: { zones: [1] }, plumbing: {}, openings: [] }), ['hvac']),
+			firstSaveOfMore: otherFirstValues(JSON.stringify({ hvac: {}, plumbing: { tanks: [1] } }), ['hvac']),
+			notJson: otherFirstValues('{', ['hvac']),
+		}, {
+			shows: [true, false, false],
+			branches: [['hvac', 'storyUses'], undefined, undefined, undefined],
+			below: true, other: false, sameStart: false,
+			taken: { schema: 'saengine.mep/1', hvac: { zones: [2] }, plumbing: { tanks: [] }, storyUses: { G: 'shop' } },
+			removed: { schema: 'saengine.mep/1', plumbing: { tanks: [] } },
+			unchanged: true, firstSave: [], firstSaveOfMore: ['plumbing'], notJson: undefined,
+		});
+	});
+
+	test('the suite has the Hub and fourteen programs, and each part one owner', () => {
+		const parts = SUITE_PROGRAMS.flatMap(p => p.parts);
+		assert.deepStrictEqual({ programs: SUITE_PROGRAMS.length, ids: new Set(SUITE_PROGRAMS.map(p => p.id)).size, parts: new Set(parts).size }, { programs: 15, ids: 15, parts: parts.length });
 	});
 
 	test('the values changed besides the allowed ones', () => {

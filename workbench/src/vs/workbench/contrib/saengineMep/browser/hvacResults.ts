@@ -5,7 +5,7 @@
 
 import { $, append } from '../../../../base/browser/dom.js';
 import { localize } from '../../../../nls.js';
-import { formatNumber } from '../../saengineSoil/browser/soilDocument.js';
+import { formatNumber } from '../../saengineProject/browser/fieldSpec.js';
 import { ductSystemLabel, hvacFailures, IHvacItemResult, IHvacReport, IOpeningResult, IShaftResult, plantKindLabel } from './hvacDocument.js';
 import { barChart, checksTable, IResultsHost, noteSection, resultSection, statusCell, tiles, utilisationCell, value } from './mepResults.js';
 import { defaultCodeName } from '../../../services/saengineProject/common/activeCodePack.js';

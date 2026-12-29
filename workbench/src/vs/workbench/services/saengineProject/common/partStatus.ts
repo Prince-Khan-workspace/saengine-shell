@@ -360,6 +360,19 @@ export function isPlaceholder(document: JsonObject, part: string): boolean {
 	return document.part === part && keys.every(key => key === 'schema' || key === 'part');
 }
 
+/** Whether the text of `part`'s main file holds nothing but the part's name yet. */
+export function isUnstarted(text: string, part: string): boolean {
+	if (!text.trim()) {
+		return true;
+	}
+	try {
+		const value: unknown = JSON.parse(text);
+		return typeof value === 'object' && value !== null && !Array.isArray(value) && isPlaceholder(value as JsonObject, part);
+	} catch {
+		return false;
+	}
+}
+
 /** The source stamps a derived analysis model records in `meta.description` ("Sources: bim=…; settings=…"). */
 export function femRecordedSources(model: JsonObject): Map<string, string> {
 	const sources = new Map<string, string>();

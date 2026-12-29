@@ -5,7 +5,7 @@
 
 import { $, append } from '../../../../base/browser/dom.js';
 import { localize } from '../../../../nls.js';
-import { IFieldSpec } from '../../saengineSoil/browser/soilDocument.js';
+import { IFieldSpec } from '../../saengineProject/browser/fieldSpec.js';
 import { IMep, IMepContext, Point } from './mepDocument.js';
 import type { MepSelection } from './mepPlan.js';
 import { ITableColumn } from './mepResults.js';

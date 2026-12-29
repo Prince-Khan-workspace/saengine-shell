@@ -178,6 +178,61 @@
 				}
 			}
 		},
+		"vs/workbench/contrib/saengineAi/browser/aiChatTools": {
+			"file": "src/vs/workbench/contrib/saengineAi/browser/aiChatTools.ts",
+			"strings": {
+				"tool.explainResults": {
+					"en": "Read the design checks",
+					"bn": "ডিজাইন চেক পড়েছে",
+					"status": "translated"
+				},
+				"tool.getProject": {
+					"en": "Read the project overview",
+					"bn": "প্রজেক্টের সারসংক্ষেপ পড়েছে",
+					"status": "translated"
+				},
+				"tool.listEditors": {
+					"en": "Read the list of open editors",
+					"bn": "খোলা এডিটরের তালিকা পড়েছে",
+					"status": "translated"
+				},
+				"tool.openFile": {
+					"en": "Opened a project file",
+					"bn": "প্রজেক্টের একটি ফাইল খুলেছে",
+					"status": "translated"
+				},
+				"tool.openPart": {
+					"en": "Opened a part",
+					"bn": "একটি পার্ট খুলেছে",
+					"status": "translated"
+				},
+				"tool.proposeChanges": {
+					"en": "Proposed a change set",
+					"bn": "পরিবর্তনের একটি সেট প্রস্তাব করেছে",
+					"status": "translated"
+				},
+				"tool.readDocument": {
+					"en": "Read the open document",
+					"bn": "খোলা ডকুমেন্ট পড়েছে",
+					"status": "translated"
+				},
+				"tool.readResults": {
+					"en": "Read the results summary",
+					"bn": "ফলাফলের সারসংক্ষেপ পড়েছে",
+					"status": "translated"
+				},
+				"tool.reveal": {
+					"en": "Showed a member",
+					"bn": "একটি মেম্বার দেখিয়েছে",
+					"status": "translated"
+				},
+				"tool.searchCode": {
+					"en": "Looked up the code pack",
+					"bn": "কোড প্যাকে খুঁজেছে",
+					"status": "translated"
+				}
+			}
+		},
 		"vs/workbench/contrib/saengineAi/electron-browser/aiAssistant.contribution": {
 			"file": "src/vs/workbench/contrib/saengineAi/electron-browser/aiAssistant.contribution.ts",
 			"strings": {
@@ -284,11 +339,6 @@
 				"pick.openaiModelPrompt": {
 					"en": "The model the endpoint serves; it must support tool calls.",
 					"bn": "এন্ডপয়েন্ট যে মডেল চালায়; এটিকে টুল কল সমর্থন করতে হবে।",
-					"status": "translated"
-				},
-				"saengine.category": {
-					"en": "SAEngine",
-					"bn": "SAEngine",
 					"status": "translated"
 				},
 				"assistantContainer": {
@@ -528,56 +578,6 @@
 					"bn": "(ব্যর্থ)",
 					"status": "translated"
 				},
-				"tool.searchCode": {
-					"en": "Looked up the code pack",
-					"bn": "কোড প্যাকে খুঁজেছে",
-					"status": "translated"
-				},
-				"tool.explainResults": {
-					"en": "Read the design checks",
-					"bn": "ডিজাইন চেক পড়েছে",
-					"status": "translated"
-				},
-				"tool.readResults": {
-					"en": "Read the results summary",
-					"bn": "ফলাফলের সারসংক্ষেপ পড়েছে",
-					"status": "translated"
-				},
-				"tool.getProject": {
-					"en": "Read the project overview",
-					"bn": "প্রজেক্টের সারসংক্ষেপ পড়েছে",
-					"status": "translated"
-				},
-				"tool.listEditors": {
-					"en": "Read the list of open editors",
-					"bn": "খোলা এডিটরের তালিকা পড়েছে",
-					"status": "translated"
-				},
-				"tool.readDocument": {
-					"en": "Read the open document",
-					"bn": "খোলা ডকুমেন্ট পড়েছে",
-					"status": "translated"
-				},
-				"tool.openPart": {
-					"en": "Opened a part",
-					"bn": "একটি পার্ট খুলেছে",
-					"status": "translated"
-				},
-				"tool.openFile": {
-					"en": "Opened a project file",
-					"bn": "প্রজেক্টের একটি ফাইল খুলেছে",
-					"status": "translated"
-				},
-				"tool.reveal": {
-					"en": "Showed a member",
-					"bn": "একটি মেম্বার দেখিয়েছে",
-					"status": "translated"
-				},
-				"tool.proposeChanges": {
-					"en": "Proposed a change set",
-					"bn": "পরিবর্তনের একটি সেট প্রস্তাব করেছে",
-					"status": "translated"
-				},
 				"tool.proposeBuilding": {
 					"en": "Filled the New Building wizard",
 					"bn": "New Building উইজার্ড পূরণ করেছে",
@@ -773,11 +773,6 @@
 					"bn": "প্রয়োগ হয়েছে (সংরক্ষিত নয়)।",
 					"status": "translated"
 				},
-				"changeSet.undo": {
-					"en": "Undo",
-					"bn": "আনডু",
-					"status": "translated"
-				},
 				"changeSet.failedShort": {
 					"en": "Could not be applied.",
 					"bn": "প্রয়োগ করা যায়নি।",
@@ -801,6 +796,21 @@
 				"chip.results": {
 					"en": "sent: results",
 					"bn": "পাঠানো: ফলাফল",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineAi/electron-browser/aiChat.contribution": {
+			"file": "src/vs/workbench/contrib/saengineAi/electron-browser/aiChat.contribution.ts",
+			"strings": {
+				"changeSet.undo": {
+					"en": "Undo",
+					"bn": "আনডু",
+					"status": "translated"
+				},
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
 					"status": "translated"
 				}
 			}
@@ -1080,12 +1090,32 @@
 				}
 			}
 		},
+		"vs/workbench/contrib/saengineAutomation/electron-browser/automation.contribution": {
+			"file": "src/vs/workbench/contrib/saengineAutomation/electron-browser/automation.contribution.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
+					"status": "translated"
+				}
+			}
+		},
 		"vs/workbench/contrib/saengineBoq/browser/boqCosting": {
 			"file": "src/vs/workbench/contrib/saengineBoq/browser/boqCosting.ts",
 			"strings": {
 				"boq.carbonTonnes": {
 					"en": "{0} t CO2e",
 					"bn": "{0} t CO2e",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineBoq/browser/boqDataPanels.contribution": {
+			"file": "src/vs/workbench/contrib/saengineBoq/browser/boqDataPanels.contribution.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
 					"status": "translated"
 				}
 			}
@@ -6614,6 +6644,41 @@
 				"saengine.openArchitecture.description": {
 					"en": "Draws the architect's walls, doors, windows and rooms on the floor plan's grids.",
 					"bn": "ফ্লোর প্ল্যানের গ্রিডে আর্কিটেক্টের দেয়াল, দরজা, জানালা ও রুম আঁকে।",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineCad/electron-browser/floorPlanBackend.contribution": {
+			"file": "src/vs/workbench/contrib/saengineCad/electron-browser/floorPlanBackend.contribution.ts",
+			"strings": {
+				"structure.scriptTrust": {
+					"en": "Model scripts run Python code from this project. Run them only if you trust its authors.",
+					"bn": "মডেল স্ক্রিপ্ট এই প্রজেক্টের Python কোড চালায়। এর লেখকদের বিশ্বাস করলেই কেবল এগুলো চালান।",
+					"status": "translated"
+				},
+				"structure.scriptUntrusted": {
+					"en": "The script was not run: the workspace is not trusted.",
+					"bn": "স্ক্রিপ্টটি চালানো হয়নি: ওয়ার্কস্পেসটি বিশ্বস্ত নয়।",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineFeedback/electron-browser/feedback.contribution": {
+			"file": "src/vs/workbench/contrib/saengineFeedback/electron-browser/feedback.contribution.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineFem/browser/analyzeSteps.contribution": {
+			"file": "src/vs/workbench/contrib/saengineFem/browser/analyzeSteps.contribution.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
 					"status": "translated"
 				}
 			}
@@ -13718,6 +13783,16 @@
 				}
 			}
 		},
+		"vs/workbench/contrib/saengineFem/browser/steelSizing.contribution": {
+			"file": "src/vs/workbench/contrib/saengineFem/browser/steelSizing.contribution.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
+					"status": "translated"
+				}
+			}
+		},
 		"vs/workbench/contrib/saengineFem/electron-browser/femAnalysisRunner": {
 			"file": "src/vs/workbench/contrib/saengineFem/electron-browser/femAnalysisRunner.ts",
 			"strings": {
@@ -13824,6 +13899,41 @@
 				"femRun.tablesHint": {
 					"en": "The result tables are in the FEM view: Result Tables.",
 					"bn": "ফলাফলের টেবিলগুলো FEM ভিউয়ের Result Tables-এ আছে।",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineFem/electron-browser/femRuns.contribution": {
+			"file": "src/vs/workbench/contrib/saengineFem/electron-browser/femRuns.contribution.ts",
+			"strings": {
+				"femRun.deriveFailed": {
+					"en": "The analysis model could not be derived again: {0}",
+					"bn": "অ্যানালাইসিস মডেল আবার তৈরি করা যায়নি: {0}",
+					"status": "translated"
+				},
+				"femRun.deriving": {
+					"en": "Deriving the analysis model",
+					"bn": "অ্যানালাইসিস মডেল তৈরি করা হচ্ছে",
+					"status": "translated"
+				},
+				"femRunSelectedCases": {
+					"en": "Run Selected Analysis Cases...",
+					"bn": "নির্বাচিত অ্যানালাইসিস কেস রান করুন...",
+					"status": "translated"
+				},
+				"femRunSelectedCases.noModel": {
+					"en": "Open an .osmodel file to run its analysis.",
+					"bn": "অ্যানালাইসিস রান করতে একটি .osmodel ফাইল খুলুন।",
+					"status": "translated"
+				},
+				"femShowLog": {
+					"en": "Show Analysis Log",
+					"bn": "অ্যানালাইসিস লগ দেখান",
+					"status": "translated"
+				},
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
 					"status": "translated"
 				}
 			}
@@ -14411,24 +14521,9 @@
 		"vs/workbench/contrib/saengineFem/electron-browser/runAll.contribution": {
 			"file": "src/vs/workbench/contrib/saengineFem/electron-browser/runAll.contribution.ts",
 			"strings": {
-				"femRun.deriving": {
-					"en": "Deriving the analysis model",
-					"bn": "অ্যানালাইসিস মডেল তৈরি করা হচ্ছে",
-					"status": "translated"
-				},
-				"femRun.deriveFailed": {
-					"en": "The analysis model could not be derived again: {0}",
-					"bn": "অ্যানালাইসিস মডেল আবার তৈরি করা যায়নি: {0}",
-					"status": "translated"
-				},
 				"runAll.stopTooltip": {
 					"en": "Stop Run All (the step going is stopped; the engine restarts when it is working on it)",
 					"bn": "সব রান থামান (চলমান ধাপ থামানো হয়; ইঞ্জিন এতে কাজ করলে রিস্টার্ট হয়)",
-					"status": "translated"
-				},
-				"femRunSelectedCases.noModel": {
-					"en": "Open an .osmodel file to run its analysis.",
-					"bn": "অ্যানালাইসিস রান করতে একটি .osmodel ফাইল খুলুন।",
 					"status": "translated"
 				},
 				"engineBusy.status": {
@@ -14441,19 +14536,9 @@
 					"bn": "SAEngine ইঞ্জিন একটি অনুরোধে ({0}) {1} s ধরে কাজ করছে। রিস্টার্ট করতে ক্লিক করুন: অনুরোধটি থামানো হবে এবং পরেরটি নতুন ইঞ্জিন চালু করবে।",
 					"status": "translated"
 				},
-				"engineBusy.name": {
-					"en": "Engine busy",
-					"bn": "ইঞ্জিন ব্যস্ত",
-					"status": "translated"
-				},
 				"engineBusy.prompt": {
 					"en": "The engine has been busy for {0} s ({1}). If the app no longer responds, restart the engine: the request is stopped and the next one starts a new engine.",
 					"bn": "ইঞ্জিন {0} s ধরে ব্যস্ত ({1})। অ্যাপ আর সাড়া না দিলে ইঞ্জিন রিস্টার্ট করুন: অনুরোধটি থামানো হবে এবং পরেরটি নতুন ইঞ্জিন চালু করবে।",
-					"status": "translated"
-				},
-				"engineBusy.restart": {
-					"en": "Restart Engine",
-					"bn": "ইঞ্জিন রিস্টার্ট করুন",
 					"status": "translated"
 				},
 				"saengine.category": {
@@ -14469,16 +14554,6 @@
 				"runAll.stopShort": {
 					"en": "Stop",
 					"bn": "থামান",
-					"status": "translated"
-				},
-				"femRunSelectedCases": {
-					"en": "Run Selected Analysis Cases...",
-					"bn": "নির্বাচিত অ্যানালাইসিস কেস রান করুন...",
-					"status": "translated"
-				},
-				"femShowLog": {
-					"en": "Show Analysis Log",
-					"bn": "অ্যানালাইসিস লগ দেখান",
 					"status": "translated"
 				},
 				"runAll": {
@@ -14506,36 +14581,6 @@
 					"bn": "অ্যানালাইসিস রান করতে একটি .osmodel ফাইল খুলুন।",
 					"status": "translated"
 				},
-				"structure.scriptTrust": {
-					"en": "Model scripts run Python code from this project. Run them only if you trust its authors.",
-					"bn": "মডেল স্ক্রিপ্ট এই প্রজেক্টের Python কোড চালায়। এর লেখকদের বিশ্বাস করলেই কেবল এগুলো চালান।",
-					"status": "translated"
-				},
-				"structure.scriptUntrusted": {
-					"en": "The script was not run: the workspace is not trusted.",
-					"bn": "স্ক্রিপ্টটি চালানো হয়নি: ওয়ার্কস্পেসটি বিশ্বস্ত নয়।",
-					"status": "translated"
-				},
-				"drawings.generating": {
-					"en": "Generating drawings",
-					"bn": "ড্রয়িং তৈরি করা হচ্ছে",
-					"status": "translated"
-				},
-				"drawings.generatingStep": {
-					"en": "{0} ({1} of {2})",
-					"bn": "{0} ({2}টির মধ্যে {1})",
-					"status": "translated"
-				},
-				"drawings.issuing": {
-					"en": "Issuing drawings",
-					"bn": "ড্রয়িং ইস্যু করা হচ্ছে",
-					"status": "translated"
-				},
-				"drawings.writingDwg": {
-					"en": "Writing DWG drawings",
-					"bn": "DWG ড্রয়িং লেখা হচ্ছে",
-					"status": "translated"
-				},
 				"saengine.category": {
 					"en": "SAEngine",
 					"bn": "SAEngine",
@@ -14544,6 +14589,16 @@
 				"femRunAnalysis": {
 					"en": "Run Analysis",
 					"bn": "অ্যানালাইসিস রান করুন",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineLibrary/browser/bim.contribution": {
+			"file": "src/vs/workbench/contrib/saengineLibrary/browser/bim.contribution.ts",
+			"strings": {
+				"buildingEditor": {
+					"en": "SAEngine Building Model Editor",
+					"bn": "SAEngine বিল্ডিং মডেল এডিটর",
 					"status": "translated"
 				}
 			}
@@ -16593,6 +16648,31 @@
 				}
 			}
 		},
+		"vs/workbench/contrib/saengineLibrary/browser/codes.contribution": {
+			"file": "src/vs/workbench/contrib/saengineLibrary/browser/codes.contribution.ts",
+			"strings": {
+				"settingsEditorPane": {
+					"en": "SAEngine Project Settings Editor",
+					"bn": "SAEngine প্রজেক্ট সেটিংস এডিটর",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineLibrary/browser/grids.contribution": {
+			"file": "src/vs/workbench/contrib/saengineLibrary/browser/grids.contribution.ts",
+			"strings": {
+				"gridsEditor": {
+					"en": "SAEngine Grids and Stories Editor",
+					"bn": "SAEngine গ্রিড ও তলা এডিটর",
+					"status": "translated"
+				},
+				"structureEditorPane": {
+					"en": "SAEngine Structural Model Editor",
+					"bn": "SAEngine স্ট্রাকচারাল মডেল এডিটর",
+					"status": "translated"
+				}
+			}
+		},
 		"vs/workbench/contrib/saengineLibrary/browser/gridsEditor": {
 			"file": "src/vs/workbench/contrib/saengineLibrary/browser/gridsEditor.ts",
 			"strings": {
@@ -16794,6 +16874,16 @@
 				"outdated.update": {
 					"en": "Update from {0}",
 					"bn": "{0} থেকে হালনাগাদ করুন",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineLibrary/browser/libraryDataPanels.contribution": {
+			"file": "src/vs/workbench/contrib/saengineLibrary/browser/libraryDataPanels.contribution.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
 					"status": "translated"
 				}
 			}
@@ -17208,32 +17298,22 @@
 				}
 			}
 		},
-		"vs/workbench/contrib/saengineLibrary/browser/saengineLibrary.contribution": {
-			"file": "src/vs/workbench/contrib/saengineLibrary/browser/saengineLibrary.contribution.ts",
+		"vs/workbench/contrib/saengineLibrary/browser/libraryEditors.contribution": {
+			"file": "src/vs/workbench/contrib/saengineLibrary/browser/libraryEditors.contribution.ts",
 			"strings": {
-				"libraryEditor": {
-					"en": "SAEngine Library Editor",
-					"bn": "SAEngine লাইব্রেরি এডিটর",
+				"buildingEditorLabel": {
+					"en": "Building Model Editor",
+					"bn": "বিল্ডিং মডেল এডিটর",
 					"status": "translated"
 				},
-				"buildingEditor": {
-					"en": "SAEngine Building Model Editor",
-					"bn": "SAEngine বিল্ডিং মডেল এডিটর",
+				"gridsEditorLabel": {
+					"en": "Grids & Stories Editor",
+					"bn": "গ্রিড ও তলা এডিটর",
 					"status": "translated"
 				},
-				"gridsEditor": {
-					"en": "SAEngine Grids and Stories Editor",
-					"bn": "SAEngine গ্রিড ও তলা এডিটর",
-					"status": "translated"
-				},
-				"settingsEditorPane": {
-					"en": "SAEngine Project Settings Editor",
-					"bn": "SAEngine প্রজেক্ট সেটিংস এডিটর",
-					"status": "translated"
-				},
-				"structureEditorPane": {
-					"en": "SAEngine Structural Model Editor",
-					"bn": "SAEngine স্ট্রাকচারাল মডেল এডিটর",
+				"libraryEditorDetail": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
 					"status": "translated"
 				},
 				"materialsEditorLabel": {
@@ -17246,9 +17326,9 @@
 					"bn": "অবজেক্ট টাইপ এডিটর",
 					"status": "translated"
 				},
-				"gridsEditorLabel": {
-					"en": "Grids & Stories Editor",
-					"bn": "গ্রিড ও তলা এডিটর",
+				"reportTemplateEditorLabel": {
+					"en": "Report Template Editor",
+					"bn": "রিপোর্ট টেমপ্লেট এডিটর",
 					"status": "translated"
 				},
 				"settingsEditorLabel": {
@@ -17256,29 +17336,24 @@
 					"bn": "প্রজেক্ট সেটিংস এডিটর",
 					"status": "translated"
 				},
-				"buildingEditorLabel": {
-					"en": "Building Model Editor",
-					"bn": "বিল্ডিং মডেল এডিটর",
-					"status": "translated"
-				},
 				"structureEditorLabel": {
 					"en": "Structural Model Editor",
 					"bn": "স্ট্রাকচারাল মডেল এডিটর",
-					"status": "translated"
-				},
-				"reportTemplateEditorLabel": {
-					"en": "Report Template Editor",
-					"bn": "রিপোর্ট টেমপ্লেট এডিটর",
 					"status": "translated"
 				},
 				"worksheetEditorLabel": {
 					"en": "Calculation Worksheet Editor",
 					"bn": "ক্যালকুলেশন ওয়ার্কশিট এডিটর",
 					"status": "translated"
-				},
-				"libraryEditorDetail": {
-					"en": "SAEngine",
-					"bn": "SAEngine",
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineLibrary/browser/saengineLibrary.contribution": {
+			"file": "src/vs/workbench/contrib/saengineLibrary/browser/saengineLibrary.contribution.ts",
+			"strings": {
+				"libraryEditor": {
+					"en": "SAEngine Library Editor",
+					"bn": "SAEngine লাইব্রেরি এডিটর",
 					"status": "translated"
 				}
 			}
@@ -18373,6 +18448,16 @@
 				}
 			}
 		},
+		"vs/workbench/contrib/saengineLibrary/browser/settingsDataPanels.contribution": {
+			"file": "src/vs/workbench/contrib/saengineLibrary/browser/settingsDataPanels.contribution.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
+					"status": "translated"
+				}
+			}
+		},
 		"vs/workbench/contrib/saengineLibrary/browser/settingsEditor": {
 			"file": "src/vs/workbench/contrib/saengineLibrary/browser/settingsEditor.ts",
 			"strings": {
@@ -19339,6 +19424,21 @@
 				"packages.showUpdates": {
 					"en": "Show Updates",
 					"bn": "আপডেট দেখান",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineMep/browser/coordination.contribution": {
+			"file": "src/vs/workbench/contrib/saengineMep/browser/coordination.contribution.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
+					"status": "translated"
+				},
+				"saengine.mep.suggestSleevesTitle": {
+					"en": "Suggest Sleeves from the MEP Clashes",
+					"bn": "MEP ক্ল্যাশ থেকে স্লিভ প্রস্তাব করুন",
 					"status": "translated"
 				}
 			}
@@ -22478,6 +22578,16 @@
 				}
 			}
 		},
+		"vs/workbench/contrib/saengineMep/browser/hvac.contribution": {
+			"file": "src/vs/workbench/contrib/saengineMep/browser/hvac.contribution.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
+					"status": "translated"
+				}
+			}
+		},
 		"vs/workbench/contrib/saengineMep/browser/hvacDocument": {
 			"file": "src/vs/workbench/contrib/saengineMep/browser/hvacDocument.ts",
 			"strings": {
@@ -24019,6 +24129,16 @@
 				"hvacView.localCrossings": {
 					"en": "Beam crossings without an opening: {0}.",
 					"bn": "ওপেনিং ছাড়া বিম অতিক্রম: {0}।",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineMep/browser/mepDataPanels": {
+			"file": "src/vs/workbench/contrib/saengineMep/browser/mepDataPanels.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
 					"status": "translated"
 				}
 			}
@@ -27290,6 +27410,16 @@
 				}
 			}
 		},
+		"vs/workbench/contrib/saengineMep/browser/mepEditorCommands": {
+			"file": "src/vs/workbench/contrib/saengineMep/browser/mepEditorCommands.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
+					"status": "translated"
+				}
+			}
+		},
 		"vs/workbench/contrib/saengineMep/browser/mepEditorInput": {
 			"file": "src/vs/workbench/contrib/saengineMep/browser/mepEditorInput.ts",
 			"strings": {
@@ -28431,11 +28561,6 @@
 				"mepEditor.detail": {
 					"en": "SAEngine",
 					"bn": "SAEngine",
-					"status": "translated"
-				},
-				"saengine.mep.suggestSleevesTitle": {
-					"en": "Suggest Sleeves from the MEP Clashes",
-					"bn": "MEP ক্ল্যাশ থেকে স্লিভ প্রস্তাব করুন",
 					"status": "translated"
 				},
 				"saengine.category": {
@@ -29595,6 +29720,26 @@
 				}
 			}
 		},
+		"vs/workbench/contrib/saengineModel/browser/projectState.contribution": {
+			"file": "src/vs/workbench/contrib/saengineModel/browser/projectState.contribution.ts",
+			"strings": {
+				"saengineProjectOpen": {
+					"en": "Whether a SAEngine project is open",
+					"bn": "কোনো SAEngine প্রজেক্ট খোলা আছে কি না",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineModel/browser/propertiesView": {
+			"file": "src/vs/workbench/contrib/saengineModel/browser/propertiesView.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
+					"status": "translated"
+				}
+			}
+		},
 		"vs/workbench/contrib/saengineModel/browser/propertySheetView": {
 			"file": "src/vs/workbench/contrib/saengineModel/browser/propertySheetView.ts",
 			"strings": {
@@ -29613,11 +29758,6 @@
 		"vs/workbench/contrib/saengineModel/browser/saengineModel.contribution": {
 			"file": "src/vs/workbench/contrib/saengineModel/browser/saengineModel.contribution.ts",
 			"strings": {
-				"saengineProjectOpen": {
-					"en": "Whether a SAEngine project is open",
-					"bn": "কোনো SAEngine প্রজেক্ট খোলা আছে কি না",
-					"status": "translated"
-				},
 				"modelViewIcon": {
 					"en": "View icon of the SAEngine model views.",
 					"bn": "SAEngine মডেল ভিউয়ের ভিউ আইকন।",
@@ -29636,6 +29776,36 @@
 				"modelExplorer": {
 					"en": "Model Explorer",
 					"bn": "মডেল এক্সপ্লোরার",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineOffice/browser/officeTools.contribution": {
+			"file": "src/vs/workbench/contrib/saengineOffice/browser/officeTools.contribution.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineProject/browser/actions.contribution": {
+			"file": "src/vs/workbench/contrib/saengineProject/browser/actions.contribution.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineProject/browser/dataPanelTools": {
+			"file": "src/vs/workbench/contrib/saengineProject/browser/dataPanelTools.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
 					"status": "translated"
 				}
 			}
@@ -30855,6 +31025,46 @@
 				}
 			}
 		},
+		"vs/workbench/contrib/saengineProject/browser/fieldSpec": {
+			"file": "src/vs/workbench/contrib/saengineProject/browser/fieldSpec.ts",
+			"strings": {
+				"soil.v.comma": {
+					"en": "{0}: use a point for decimals (1.5); commas only group thousands (1,200).",
+					"bn": "{0}: দশমিকের জন্য পয়েন্ট ব্যবহার করুন (1.5); কমা শুধু হাজার আলাদা করতে (1,200)।",
+					"status": "translated"
+				},
+				"soil.v.integer": {
+					"en": "{0} must be a whole number.",
+					"bn": "{0} একটি পূর্ণসংখ্যা হতে হবে।",
+					"status": "translated"
+				},
+				"soil.v.max": {
+					"en": "{0} must be at most {1}{2}.",
+					"bn": "{0} সর্বোচ্চ {1}{2} হতে পারে।",
+					"status": "translated"
+				},
+				"soil.v.min": {
+					"en": "{0} must be at least {1}{2}.",
+					"bn": "{0} কমপক্ষে {1}{2} হতে হবে।",
+					"status": "translated"
+				},
+				"soil.v.number": {
+					"en": "{0} must be a number.",
+					"bn": "{0} একটি সংখ্যা হতে হবে।",
+					"status": "translated"
+				},
+				"soil.v.required": {
+					"en": "{0} is required.",
+					"bn": "{0} আবশ্যক।",
+					"status": "translated"
+				},
+				"soil.v.soilType": {
+					"en": "Pick one of: {0}.",
+					"bn": "এগুলোর একটি বেছে নিন: {0}।",
+					"status": "translated"
+				}
+			}
+		},
 		"vs/workbench/contrib/saengineProject/browser/importReportEditor": {
 			"file": "src/vs/workbench/contrib/saengineProject/browser/importReportEditor.ts",
 			"strings": {
@@ -30986,6 +31196,16 @@
 				"saengineImportReport": {
 					"en": "Import Report",
 					"bn": "ইমপোর্ট রিপোর্ট",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineProject/browser/modelView": {
+			"file": "src/vs/workbench/contrib/saengineProject/browser/modelView.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
 					"status": "translated"
 				}
 			}
@@ -31577,6 +31797,16 @@
 					"en": "Generator Notes",
 					"bn": "জেনারেটর নোট",
 					"status": "translated"
+				},
+				"template.getMore": {
+					"en": "Get Building Templates...",
+					"bn": "বিল্ডিং টেমপ্লেট নিন...",
+					"status": "translated"
+				},
+				"template.none": {
+					"en": "No full building templates are installed. A full template is a whole project (floor plan, BIM, settings) to start from; building specifications are offered in New Building from Grid.",
+					"bn": "কোনো পূর্ণ বিল্ডিং টেমপ্লেট ইনস্টল করা নেই। পূর্ণ টেমপ্লেট হলো শুরু করার জন্য একটি সম্পূর্ণ প্রজেক্ট (ফ্লোর প্ল্যান, BIM, সেটিংস); বিল্ডিং স্পেসিফিকেশন New Building from Grid-এ পাওয়া যায়।",
+					"status": "translated"
 				}
 			}
 		},
@@ -31602,6 +31832,11 @@
 					"en": "SAEngine",
 					"bn": "SAEngine",
 					"status": "translated"
+				},
+				"saengine.newProject": {
+					"en": "New Project...",
+					"bn": "নতুন প্রজেক্ট...",
+					"status": "translated"
 				}
 			}
 		},
@@ -31626,6 +31861,16 @@
 				"saenginePlaceholderIcon": {
 					"en": "Icon of a SAEngine part that is not built yet.",
 					"bn": "এখনো তৈরি না হওয়া SAEngine পার্টের আইকন।",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineProject/browser/plainNewProject.contribution": {
+			"file": "src/vs/workbench/contrib/saengineProject/browser/plainNewProject.contribution.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
 					"status": "translated"
 				}
 			}
@@ -31706,6 +31951,16 @@
 				"plannedFeature.unknown": {
 					"en": "Planned Feature",
 					"bn": "পরিকল্পিত ফিচার",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineProject/browser/progressView": {
+			"file": "src/vs/workbench/contrib/saengineProject/browser/progressView.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
 					"status": "translated"
 				}
 			}
@@ -31856,16 +32111,6 @@
 				"archive.importFailed": {
 					"en": "The project could not be unpacked: {0}",
 					"bn": "প্রজেক্ট আনপ্যাক করা যায়নি: {0}",
-					"status": "translated"
-				},
-				"template.none": {
-					"en": "No full building templates are installed. A full template is a whole project (floor plan, BIM, settings) to start from; building specifications are offered in New Building from Grid.",
-					"bn": "কোনো পূর্ণ বিল্ডিং টেমপ্লেট ইনস্টল করা নেই। পূর্ণ টেমপ্লেট হলো শুরু করার জন্য একটি সম্পূর্ণ প্রজেক্ট (ফ্লোর প্ল্যান, BIM, সেটিংস); বিল্ডিং স্পেসিফিকেশন New Building from Grid-এ পাওয়া যায়।",
-					"status": "translated"
-				},
-				"template.getMore": {
-					"en": "Get Building Templates...",
-					"bn": "বিল্ডিং টেমপ্লেট নিন...",
 					"status": "translated"
 				},
 				"template.pickTitle": {
@@ -32730,11 +32975,6 @@
 					"bn": "লাইভ কো-এডিটিং (একসাথে কয়েকজন ইঞ্জিনিয়ার একটি পার্টে) এই বিল্ডে এখনও নেই: এর কো-এডিটিং ইঞ্জিন এখনও যোগ হয়নি। ততদিন প্রজেক্ট শেয়ার করুন, যে পার্ট সম্পাদনা করছেন তা লক করুন এবং সিঙ্ক করুন; Versions ভিউ দেখায় আর কে প্রজেক্টটি খুলে রেখেছেন।",
 					"status": "translated"
 				},
-				"live.notShared": {
-					"en": "Share the project first (Share Project...): live co-editing joins the engineers of a shared project.",
-					"bn": "আগে প্রজেক্ট শেয়ার করুন (Share Project...): লাইভ কো-এডিটিং একটি শেয়ার্ড প্রজেক্টের ইঞ্জিনিয়ারদের যুক্ত করে।",
-					"status": "translated"
-				},
 				"live.relay": {
 					"en": "Set the office's co-editing relay ({0}) to start live co-editing. SAEngine uses no outside service for it.",
 					"bn": "লাইভ কো-এডিটিং শুরু করতে অফিসের কো-এডিটিং রিলে ({0}) সেট করুন। SAEngine এর জন্য বাইরের কোনো সার্ভিস ব্যবহার করে না।",
@@ -33078,11 +33318,6 @@
 				"saengine.showStart": {
 					"en": "Show Start Window",
 					"bn": "শুরুর উইন্ডো দেখান",
-					"status": "translated"
-				},
-				"saengine.newProject": {
-					"en": "New Project...",
-					"bn": "নতুন প্রজেক্ট...",
 					"status": "translated"
 				},
 				"saengine.openProject": {
@@ -33683,6 +33918,16 @@
 				"import.item": {
 					"en": "{0} ({1})",
 					"bn": "{0} ({1})",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineProject/browser/tablesView": {
+			"file": "src/vs/workbench/contrib/saengineProject/browser/tablesView.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
 					"status": "translated"
 				}
 			}
@@ -34332,6 +34577,31 @@
 				}
 			}
 		},
+		"vs/workbench/contrib/saengineProject/electron-browser/engineWatchdog.contribution": {
+			"file": "src/vs/workbench/contrib/saengineProject/electron-browser/engineWatchdog.contribution.ts",
+			"strings": {
+				"engineBusy.name": {
+					"en": "Engine busy",
+					"bn": "ইঞ্জিন ব্যস্ত",
+					"status": "translated"
+				},
+				"engineBusy.restart": {
+					"en": "Restart Engine",
+					"bn": "ইঞ্জিন রিস্টার্ট করুন",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineProject/electron-browser/liveCoEditing.contribution": {
+			"file": "src/vs/workbench/contrib/saengineProject/electron-browser/liveCoEditing.contribution.ts",
+			"strings": {
+				"live.notShared": {
+					"en": "Share the project first (Share Project...): live co-editing joins the engineers of a shared project.",
+					"bn": "আগে প্রজেক্ট শেয়ার করুন (Share Project...): লাইভ কো-এডিটিং একটি শেয়ার্ড প্রজেক্টের ইঞ্জিনিয়ারদের যুক্ত করে।",
+					"status": "translated"
+				}
+			}
+		},
 		"vs/workbench/contrib/saengineProject/electron-browser/projectBackend.contribution": {
 			"file": "src/vs/workbench/contrib/saengineProject/electron-browser/projectBackend.contribution.ts",
 			"strings": {
@@ -34373,6 +34643,16 @@
 				"femRuntime.openSetting": {
 					"en": "Open Setting",
 					"bn": "সেটিং খুলুন",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineProject/electron-browser/suitePrograms.contribution": {
+			"file": "src/vs/workbench/contrib/saengineProject/electron-browser/suitePrograms.contribution.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
 					"status": "translated"
 				}
 			}
@@ -34862,6 +35142,71 @@
 				}
 			}
 		},
+		"vs/workbench/contrib/saengineReport/electron-browser/drawingsBackend.contribution": {
+			"file": "src/vs/workbench/contrib/saengineReport/electron-browser/drawingsBackend.contribution.ts",
+			"strings": {
+				"drawings.generating": {
+					"en": "Generating drawings",
+					"bn": "ড্রয়িং তৈরি করা হচ্ছে",
+					"status": "translated"
+				},
+				"drawings.generatingStep": {
+					"en": "{0} ({1} of {2})",
+					"bn": "{0} ({2}টির মধ্যে {1})",
+					"status": "translated"
+				},
+				"drawings.issuing": {
+					"en": "Issuing drawings",
+					"bn": "ড্রয়িং ইস্যু করা হচ্ছে",
+					"status": "translated"
+				},
+				"drawings.writingDwg": {
+					"en": "Writing DWG drawings",
+					"bn": "DWG ড্রয়িং লেখা হচ্ছে",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineReport/electron-browser/exportAutomation.contribution": {
+			"file": "src/vs/workbench/contrib/saengineReport/electron-browser/exportAutomation.contribution.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineRibbon/browser/ribbonActions.contribution": {
+			"file": "src/vs/workbench/contrib/saengineRibbon/browser/ribbonActions.contribution.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineRibbon/browser/ribbonPart": {
+			"file": "src/vs/workbench/contrib/saengineRibbon/browser/ribbonPart.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineRibbon/browser/u6ePanels": {
+			"file": "src/vs/workbench/contrib/saengineRibbon/browser/u6ePanels.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
+					"status": "translated"
+				}
+			}
+		},
 		"vs/workbench/contrib/saengineSaveStatus/browser/saveStatus.contribution": {
 			"file": "src/vs/workbench/contrib/saengineSaveStatus/browser/saveStatus.contribution.ts",
 			"strings": {
@@ -35078,6 +35423,16 @@
 				"saengine.soil.addBorehole": {
 					"en": "Add Borehole to the Soil Report",
 					"bn": "সয়েল রিপোর্টে বোরহোল যোগ করুন",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineSoil/browser/soilDataPanels.contribution": {
+			"file": "src/vs/workbench/contrib/saengineSoil/browser/soilDataPanels.contribution.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
 					"status": "translated"
 				}
 			}
@@ -35533,41 +35888,6 @@
 				"soil.f.pgaTitle": {
 					"en": "Peak ground acceleration; empty takes it from the project settings' seismic zone and site class",
 					"bn": "পিক গ্রাউন্ড অ্যাক্সেলারেশন; খালি থাকলে প্রজেক্ট সেটিংসের সিসমিক জোন ও সাইট ক্লাস থেকে নেওয়া হয়",
-					"status": "translated"
-				},
-				"soil.v.required": {
-					"en": "{0} is required.",
-					"bn": "{0} আবশ্যক।",
-					"status": "translated"
-				},
-				"soil.v.soilType": {
-					"en": "Pick one of: {0}.",
-					"bn": "এগুলোর একটি বেছে নিন: {0}।",
-					"status": "translated"
-				},
-				"soil.v.comma": {
-					"en": "{0}: use a point for decimals (1.5); commas only group thousands (1,200).",
-					"bn": "{0}: দশমিকের জন্য পয়েন্ট ব্যবহার করুন (1.5); কমা শুধু হাজার আলাদা করতে (1,200)।",
-					"status": "translated"
-				},
-				"soil.v.number": {
-					"en": "{0} must be a number.",
-					"bn": "{0} একটি সংখ্যা হতে হবে।",
-					"status": "translated"
-				},
-				"soil.v.integer": {
-					"en": "{0} must be a whole number.",
-					"bn": "{0} একটি পূর্ণসংখ্যা হতে হবে।",
-					"status": "translated"
-				},
-				"soil.v.min": {
-					"en": "{0} must be at least {1}{2}.",
-					"bn": "{0} কমপক্ষে {1}{2} হতে হবে।",
-					"status": "translated"
-				},
-				"soil.v.max": {
-					"en": "{0} must be at most {1}{2}.",
-					"bn": "{0} সর্বোচ্চ {1}{2} হতে পারে।",
 					"status": "translated"
 				},
 				"soil.p.uscsBs": {
@@ -38929,6 +39249,11 @@
 					"en": "AISC 360-16 Appendix 1 and Chapter C (stability of non-prismatic members)",
 					"bn": "AISC 360-16 Appendix 1 ও Chapter C (নন-প্রিজম্যাটিক মেম্বারের স্থিতিশীলতা)",
 					"status": "translated"
+				},
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
+					"status": "translated"
 				}
 			}
 		},
@@ -40058,6 +40383,16 @@
 				"saengine.substructure.importFootings": {
 					"en": "Import Footings from the Building Model into the Substructure",
 					"bn": "বিল্ডিং মডেল থেকে ফুটিং সাবস্ট্রাকচারে ইমপোর্ট করুন",
+					"status": "translated"
+				}
+			}
+		},
+		"vs/workbench/contrib/saengineSubstructure/browser/substructureDataPanels.contribution": {
+			"file": "src/vs/workbench/contrib/saengineSubstructure/browser/substructureDataPanels.contribution.ts",
+			"strings": {
+				"saengine.category": {
+					"en": "SAEngine",
+					"bn": "SAEngine",
 					"status": "translated"
 				}
 			}

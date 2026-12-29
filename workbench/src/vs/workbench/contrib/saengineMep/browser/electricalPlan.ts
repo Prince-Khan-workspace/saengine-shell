@@ -4,8 +4,8 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { localize } from '../../../../nls.js';
-import { formatNumber } from '../../saengineSoil/browser/soilDocument.js';
-import { svg } from '../../saengineSoil/browser/soilLog.js';
+import { formatNumber } from '../../saengineProject/browser/fieldSpec.js';
+import { svg } from '../../saengineProject/browser/svg.js';
 import { IMep, IMepContext, Point, storyElements } from './mepDocument.js';
 import type { MepSelection } from './mepPlan.js';
 import { IPlanView, polygonPoints } from './planSvg.js';

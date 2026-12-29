@@ -14,6 +14,9 @@ import { OfficeTool } from './officeModel.js';
 
 const officeToolsIcon = registerIcon('saengine-office-tools-label-icon', Codicon.tools, localize('saengineOfficeToolsIcon', "Icon of the SAEngine office tools."));
 
+/** The tools of the programs in this build (officeTools.contribution.ts). */
+export const registeredOfficeTools = new Set<OfficeTool>();
+
 /** Alpha 9 L11: the Office Tools editor (4D programme, cost optimisation, takeoff, site, fabrication, phasing). One tab. */
 export class OfficeToolsInput extends EditorInput {
 

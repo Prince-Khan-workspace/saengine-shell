@@ -7,7 +7,7 @@ import assert from 'assert';
 import { mainWindow } from '../../../../../base/browser/window.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 import {
-	bimOpeningOutline, checkMep, convexOverlap, EQUIPMENT_PRESETS, equipmentOutline, equipmentPressure, equipmentSupport, findHost, guessDiscipline, IEquipment, IMep, isPartlyChecked, MEP_SCHEMA_ID, mepSummary, mepSummaryFile, newEquipment, newMep, newShaft, newSleeve, openingPoint, parseMep,
+	bimOpeningOutline, checkMep, convexOverlap, EQUIPMENT_PRESETS, equipmentOutline, equipmentPressure, equipmentSupport, findHost, guessDiscipline, IEquipment, IMep, isPartlyChecked, MEP_SCHEMA_ID, mepSummary, mepSummaryFile, mergeMepSummary, newEquipment, newMep, newShaft, newSleeve, openingPoint, parseMep,
 	plinthWeight, readMepContext, readMepReport, readSleeveSuggestions, serializeMep, shaftOnStory, sleeveForClash, storyElements, storyLoads,
 } from '../../browser/mepDocument.js';
 import { renderPlan } from '../../browser/mepPlan.js';
@@ -282,6 +282,29 @@ suite('SAEngine MEP document', () => {
 		});
 		assert.strictEqual(readMepReport([]), undefined);
 		assert.deepStrictEqual(readSleeveSuggestions({ openings: [{ id: 'OP9', host: 'B1', position: { distance: 10 } }, { id: 'bad' }] })?.openings.map(o => `${o.id} ${o.kind} ${o.shape}`), ['OP9 sleeve circle']);
+	});
+
+	test('a program of one discipline keeps the results of the others while the files are the same', () => {
+		const report = readMepReport({ equipment: [], openings: [], clashes: [] })!;
+		const texts = { bim: BIM, objects: OBJECTS, materials: MATERIALS };
+		const coordination = mepSummaryFile(mep(), report, '{}', new Date(0), texts);
+		const before = JSON.stringify({ ...coordination, plumbing: { failed: 2 }, fire: { failed: 1 } });
+		const failed = (summary: object | undefined) => summary && Object.entries(summary).filter(([key]) => ['plumbing', 'fire', 'openings'].includes(key)).map(([key, value]) => `${key} ${value.failed ?? value}`);
+		assert.deepStrictEqual({
+			coordination: failed(mergeMepSummary(before, coordination, {}, '{}', texts)),
+			fire: failed(mergeMepSummary(before, undefined, { fire: { failed: 0 } }, '{}', texts)),
+			coordinationAfterAnEdit: failed(mergeMepSummary(before, coordination, {}, '{ }', texts)),
+			fireAfterAnEdit: failed(mergeMepSummary(before, undefined, { fire: { failed: 0 } }, '{ }', texts)),
+			noFile: failed(mergeMepSummary(undefined, undefined, { fire: { failed: 0 } }, '{}', texts)),
+			brokenFile: failed(mergeMepSummary('{', coordination, {}, '{}', texts)),
+		}, {
+			coordination: ['openings 0', 'plumbing 2', 'fire 1'],
+			fire: ['openings 0', 'plumbing 2', 'fire 0'],
+			coordinationAfterAnEdit: ['openings 0'],
+			fireAfterAnEdit: undefined,
+			noFile: undefined,
+			brokenFile: ['openings 0'],
+		});
 	});
 
 	test('guesses the discipline of an IFC model from its name', () => {

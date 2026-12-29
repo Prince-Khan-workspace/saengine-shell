@@ -6,7 +6,7 @@
 import { $, append } from '../../../../base/browser/dom.js';
 import { localize } from '../../../../nls.js';
 import { appendPropertyHeading, appendPropertyNote, appendPropertyRow } from '../../saengineProject/browser/editorFrame.js';
-import { formatNumber, IFieldSpec } from '../../saengineSoil/browser/soilDocument.js';
+import { formatNumber, IFieldSpec } from '../../saengineProject/browser/fieldSpec.js';
 import { IMepFormHost, ITEM_FIELDS, settingsGrid, storyRowIds, UNIT_KN, UNIT_MM } from './mepForm.js';
 import { storyFloorArea } from './mepRead.js';
 import { IOccupancy, ITank, plumbingOf } from './plumbingDocument.js';

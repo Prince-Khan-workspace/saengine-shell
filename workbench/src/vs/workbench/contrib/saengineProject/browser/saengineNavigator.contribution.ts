@@ -15,14 +15,14 @@ import { KeybindingWeight } from '../../../../platform/keybinding/common/keybind
 import { Disposable, IDisposable, MutableDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { localize, localize2 } from '../../../../nls.js';
 import { Action2, MenuId, MenuRegistry, registerAction2 } from '../../../../platform/actions/common/actions.js';
-import { ICommandService } from '../../../../platform/commands/common/commands.js';
+import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { ConfigurationTarget, IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
 import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
-import { ownsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
+import { ownsPart, showsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js';
 import { EditorPaneDescriptor, IEditorPaneRegistry } from '../../../browser/editor.js';
@@ -258,7 +258,7 @@ registerAction2(class extends Action2 {
  * mode, where SAEngine has one editor group. A separate program has them for its own parts.
  */
 for (let number = 1; number <= 9; number++) {
-	if (!ownsPart(thisProgram, PROJECT_PARTS[number - 1].id)) {
+	if (!showsPart(thisProgram, PROJECT_PARTS[number - 1].id)) {
 		continue;
 	}
 	registerAction2(class extends Action2 {
@@ -293,11 +293,26 @@ for (let number = 1; number <= 9; number++) {
 	});
 }
 
+const OPEN_SETTINGS_COMMAND = 'saengine.project.openSettings';
+
+async function openProjectSettings(accessor: ServicesAccessor): Promise<void> {
+	const project = accessor.get(ISaengineProjectService).project;
+	const part = partById('settings');
+	if (project && part) {
+		await openPart(project, part, {
+			editorService: accessor.get(IEditorService),
+			fileService: accessor.get(IFileService),
+			openerService: accessor.get(IOpenerService),
+			commandService: accessor.get(ICommandService),
+		});
+	}
+}
+
 if (ownsPart(thisProgram, 'settings')) {
 	registerAction2(class extends Action2 {
 		constructor() {
 			super({
-				id: 'saengine.project.openSettings',
+				id: OPEN_SETTINGS_COMMAND,
 				title: localize2('saengine.openProjectSettings', "Project Settings"),
 				category,
 				f1: true,
@@ -306,19 +321,13 @@ if (ownsPart(thisProgram, 'settings')) {
 			});
 		}
 
-		override async run(accessor: ServicesAccessor): Promise<void> {
-			const project = accessor.get(ISaengineProjectService).project;
-			const part = partById('settings');
-			if (project && part) {
-				await openPart(project, part, {
-					editorService: accessor.get(IEditorService),
-					fileService: accessor.get(IFileService),
-					openerService: accessor.get(IOpenerService),
-					commandService: accessor.get(ICommandService),
-				});
-			}
+		override run(accessor: ServicesAccessor): Promise<void> {
+			return openProjectSettings(accessor);
 		}
 	});
+} else {
+	// The pages of the other parts link to the settings: the link shows which program has them.
+	CommandsRegistry.registerCommand(OPEN_SETTINGS_COMMAND, openProjectSettings);
 }
 
 registerAction2(class extends Action2 {

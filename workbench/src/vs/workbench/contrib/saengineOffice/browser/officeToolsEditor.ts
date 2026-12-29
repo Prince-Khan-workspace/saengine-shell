@@ -12,11 +12,12 @@ import { DisposableStore } from '../../../../base/common/lifecycle.js';
 import { joinPath } from '../../../../base/common/resources.js';
 import { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
-import { ICommandService } from '../../../../platform/commands/common/commands.js';
+import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IFileDialogService } from '../../../../platform/dialogs/common/dialogs.js';
 import { IEditorOptions } from '../../../../platform/editor/common/editor.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
+import { ownsPart, programOfPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { IStorageService } from '../../../../platform/storage/common/storage.js';
 import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
@@ -24,10 +25,9 @@ import { EditorPane } from '../../../browser/parts/editor/editorPane.js';
 import { IEditorOpenContext } from '../../../common/editor.js';
 import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
-import { ISaengineProjectService, partById } from '../../../services/saengineProject/common/saengineProject.js';
+import { IProjectPart, ISaengineProjectService, partById, partOfFile } from '../../../services/saengineProject/common/saengineProject.js';
 import { ITextModelService } from '../../../../editor/common/services/resolverService.js';
 import { ITextFileService } from '../../../services/textfile/common/textfiles.js';
-import { designArguments } from '../../saengineFem/browser/femDesign.js';
 import { EditorFrame } from '../../saengineProject/browser/editorFrame.js';
 import { RibbonSegmentedModel } from '../../saengineRibbon/browser/ribbonControls.js';
 import { PDF_TO_DXF_COMMAND } from '../../saengineProject/browser/projectArchiveModel.js';
@@ -35,7 +35,7 @@ import {
 	ENVIRONMENT_FILE, FABRICATION_FILE, ganttLayout, ICostOptimisation, ISchedule, IScheduleAnswer, ITakeoff, ITakeoffItem, ITakeoffSheet, measureItem, nextId,
 	emptyTakeoff, OFFICE_REQUEST_COMMAND, OFFICE_TOOLS, OfficeTool, PHASING_FILE, Point2, SCHEDULE_FILE, sheetScale, TAKEOFF_FILE,
 } from './officeModel.js';
-import { OfficeToolsInput } from './officeToolsInput.js';
+import { OfficeToolsInput, registeredOfficeTools } from './officeToolsInput.js';
 
 type Answer = { readonly problems?: readonly string[]; readonly [key: string]: unknown };
 /** What every backend answer has: its problems (the typed answers below declare the rest). */
@@ -126,7 +126,7 @@ export class OfficeToolsEditor extends EditorPane {
 		this.tabsControl = this._register(new RibbonSegmentedModel({
 			id: 'saengine.office.tabs',
 			ariaLabel: localize('office.tabsAria', "Office tool"),
-			items: OFFICE_TOOLS.map(tool => ({ id: tool, label: toolLabel(tool) })),
+			items: OFFICE_TOOLS.filter(tool => registeredOfficeTools.has(tool)).map(tool => ({ id: tool, label: toolLabel(tool) })),
 			selectedId: this.tool,
 		}));
 		this._register(this.tabsControl.onDidSelect(id => this.show(id as OfficeTool)));
@@ -145,6 +145,7 @@ export class OfficeToolsEditor extends EditorPane {
 
 	/** Shows the tab of `tool` (also when the editor is opened again for another tool). */
 	show(tool: OfficeTool): void {
+		tool = registeredOfficeTools.has(tool) ? tool : OFFICE_TOOLS.find(t => registeredOfficeTools.has(t)) ?? tool;
 		this.tool = tool;
 		if (this.input instanceof OfficeToolsInput) {
 			this.input.tool = tool;
@@ -189,6 +190,12 @@ export class OfficeToolsEditor extends EditorPane {
 		}
 	}
 
+	/** The part of the project file `rel`, when another program owns it. */
+	private foreignPart(rel: string): IProjectPart | undefined {
+		const part = partOfFile(rel);
+		return part && !ownsPart(thisProgram, part.id) ? part : undefined;
+	}
+
 	/** Writes a project file: as an undoable edit of its open model, then saved; a new file directly. */
 	private async writeText(rel: string, text: string): Promise<void> {
 		const root = this.root;
@@ -217,6 +224,11 @@ export class OfficeToolsEditor extends EditorPane {
 		}
 		const resource = joinPath(root, ...rel.split('/'));
 		if (!(await this.fileService.exists(resource))) {
+			const foreign = this.foreignPart(rel);
+			if (foreign) {
+				this.frame.setStatus({ text: localize('office.foreignFile', "{0} is made in {1}.", rel, programOfPart(foreign.id)?.name ?? 'SAEngine'), severity: 'warning' });
+				return;
+			}
 			await this.fileService.writeFile(resource, VSBuffer.fromString(template));
 		}
 		await this.editorService.openEditor({ resource, options: { pinned: true } });
@@ -329,11 +341,13 @@ export class OfficeToolsEditor extends EditorPane {
 					}
 				});
 			}
-			this.button(bar, localize('office.schedule.play', "Play in the BIM View"), async () => {
-				// W4C-13: the BIM view plays the programme as saved: save it, then open the view with its 4D bar playing.
-				await this.writeText(SCHEDULE_FILE, JSON.stringify(this.schedule, undefined, 2) + '\n');
-				await this.commands.executeCommand('saengine.bim.play4d', true);
-			});
+			if (CommandsRegistry.getCommand('saengine.bim.play4d')) {
+				this.button(bar, localize('office.schedule.play', "Play in the BIM View"), async () => {
+					// W4C-13: the BIM view plays the programme as saved: save it, then open the view with its 4D bar playing.
+					await this.writeText(SCHEDULE_FILE, JSON.stringify(this.schedule, undefined, 2) + '\n');
+					await this.commands.executeCommand('saengine.bim.play4d', true);
+				});
+			}
 		}
 		if (!this.schedule) {
 			append(this.content, $('p.office-empty', undefined, localize('office.schedule.empty', "Generate the programme from the building model and the bill of quantities: activities per level and zone, durations from the quantities and the office's productivity rates (10 BOQ/productivity.json), the floor cycle of Project Settings.")));
@@ -415,7 +429,8 @@ export class OfficeToolsEditor extends EditorPane {
 			const model = joinPath(this.root!, fem.folder, fem.mainFile);
 			const steps = depths.value.split(/[,;\s]+/).map(Number).filter(Number.isFinite);
 			const answer = await this.request<ICostOptimisation>('office/optimise', {
-				...designArguments(model),
+				projectPath: model.fsPath,
+				outDir: joinPath(this.root!, fem.folder, `${fem.mainFile.replace(/\.osmodel$/i, '')}.results`).fsPath,
 				ratesText: await this.readText('10 BOQ/rates.json'),
 				options: { depthSteps: steps.length ? steps : undefined },
 			});
@@ -431,7 +446,7 @@ export class OfficeToolsEditor extends EditorPane {
 			append(this.content, $('p.office-empty', undefined, localize('office.cost.empty', "Searches each member group's sections, steel grades and concrete strengths for the cheapest that passes Design Reinforcement's checks, priced with the schedule of rates (10 BOQ/rates.json). Run the analysis and the design checks first.")));
 			return;
 		}
-		if (result.groups?.some(g => g.status === 'cheaper')) {
+		if (ownsPart(thisProgram, 'objects') && result.groups?.some(g => g.status === 'cheaper')) {
 			this.button(bar, localize('office.cost.apply', "Apply the Ticked Options to 04 Objects"), async () => {
 				const objects = partById('objects');
 				if (!objects?.mainFile) {
@@ -719,7 +734,39 @@ export class OfficeToolsEditor extends EditorPane {
 
 	private async renderSite(): Promise<void> {
 		const root = this.root!;
-		// Terrain.
+		// The terrain is the ground's, and the engine of a program without it cannot read a survey.
+		if (ownsPart(thisProgram, 'soil')) {
+			await this.renderTerrain(root);
+		}
+		// Sun, daylight, noise.
+		const env = append(this.content, $('section.office-section'));
+		append(env, $('h3', undefined, localize('office.site.environment', "Sun, daylight and road noise")));
+		const ebar = append(env, $('.office-bar'));
+		const day = this.field(ebar, localize('office.site.day', "Day"), `${new Date().getFullYear()}-06-21`, 'date');
+		this.button(ebar, localize('office.site.sun', "Sun and Shadows"), async () => { this.siteResults.sun = await this.request<Answer>('office/sun', { projectRoot: root.fsPath, day: day.value }); void this.render(); }, true);
+		this.button(ebar, localize('office.site.daylight', "Daylight Factors"), async () => { this.siteResults.daylight = await this.request<Answer>('office/daylight', { projectRoot: root.fsPath }); void this.render(); });
+		this.button(ebar, localize('office.site.noise', "Road Noise"), async () => { this.siteResults.noise = await this.request<Answer>('office/noise', { projectRoot: root.fsPath }); void this.render(); });
+		this.button(ebar, localize('office.site.settings', "Study Settings (context, roads)"), () => this.openProjectFile(ENVIRONMENT_FILE, JSON.stringify({ schema: 'saengine.environment/1', context: [], roads: [], daylight: {} }, undefined, 2) + '\n'));
+		const sun = this.siteResults.sun;
+		if (sun && !this.problems(sun)) {
+			this.renderSun(env, sun);
+		}
+		const daylight = this.siteResults.daylight;
+		if (daylight && !this.problems(daylight)) {
+			const rooms = (daylight.rooms ?? []) as { room: string; name: string; story: string; floorArea?: number; windowArea?: number; skyAngle?: number; df?: number; notes?: string[] }[];
+			this.table(env, [localize('office.site.room', "Room"), localize('office.site.story', "Storey"), localize('office.site.floor', "Floor m²"), localize('office.site.glazing', "Glazing m²"), localize('office.site.sky', "Sky angle °"), localize('office.site.df', "Average DF %"), localize('office.site.notes', "Notes")],
+				rooms.map(r => [`${r.room} ${r.name}`, r.story, fixed(r.floorArea, 1), fixed(r.windowArea), fixed(r.skyAngle, 0), fixed(r.df), (r.notes ?? []).join('; ')]));
+			this.notes(env, daylight.notes as string[] | undefined);
+		}
+		const noise = this.siteResults.noise;
+		if (noise && !this.problems(noise)) {
+			const levels = ((noise.facades as { levels?: { l10?: number | null; screened?: string[] }[] } | undefined)?.levels ?? []);
+			const values = levels.map(l => l.l10).filter((v): v is number => typeof v === 'number');
+			append(env, $('p', undefined, localize('office.site.noiseSummary', "Facade L10,18h: {0} to {1} dB(A) at {2} points ({3} screened from every road).", values.length ? fixed(Math.min(...values), 1) : '-', values.length ? fixed(Math.max(...values), 1) : '-', String(levels.length), String(levels.filter(l => l.l10 === null).length))));
+			this.notes(env, noise.notes as string[] | undefined);
+		}
+	}
+	private async renderTerrain(root: URI): Promise<void> {
 		const terrain = append(this.content, $('section.office-section'));
 		append(terrain, $('h3', undefined, localize('office.site.terrain', "Terrain and cut / fill")));
 		const tbar = append(terrain, $('.office-bar'));
@@ -753,35 +800,8 @@ export class OfficeToolsEditor extends EditorPane {
 			append(terrain, $('p', undefined, localize('office.site.cutFill', "Cut {0} m³, fill {1} m³ over {2} m² ({3} points, {4} triangles). Compute 10 BOQ again to add them to the earthwork.", fixed(t.cut), fixed(t.fill), fixed(t.platformArea, 1), String(tr.pointCount ?? '-'), String(tr.triangleCount ?? '-'))));
 			this.notes(terrain, tr.notes as string[] | undefined);
 		}
-
-		// Sun, daylight, noise.
-		const env = append(this.content, $('section.office-section'));
-		append(env, $('h3', undefined, localize('office.site.environment', "Sun, daylight and road noise")));
-		const ebar = append(env, $('.office-bar'));
-		const day = this.field(ebar, localize('office.site.day', "Day"), `${new Date().getFullYear()}-06-21`, 'date');
-		this.button(ebar, localize('office.site.sun', "Sun and Shadows"), async () => { this.siteResults.sun = await this.request<Answer>('office/sun', { projectRoot: root.fsPath, day: day.value }); void this.render(); }, true);
-		this.button(ebar, localize('office.site.daylight', "Daylight Factors"), async () => { this.siteResults.daylight = await this.request<Answer>('office/daylight', { projectRoot: root.fsPath }); void this.render(); });
-		this.button(ebar, localize('office.site.noise', "Road Noise"), async () => { this.siteResults.noise = await this.request<Answer>('office/noise', { projectRoot: root.fsPath }); void this.render(); });
-		this.button(ebar, localize('office.site.settings', "Study Settings (context, roads)"), () => this.openProjectFile(ENVIRONMENT_FILE, JSON.stringify({ schema: 'saengine.environment/1', context: [], roads: [], daylight: {} }, undefined, 2) + '\n'));
-		const sun = this.siteResults.sun;
-		if (sun && !this.problems(sun)) {
-			this.renderSun(env, sun);
-		}
-		const daylight = this.siteResults.daylight;
-		if (daylight && !this.problems(daylight)) {
-			const rooms = (daylight.rooms ?? []) as { room: string; name: string; story: string; floorArea?: number; windowArea?: number; skyAngle?: number; df?: number; notes?: string[] }[];
-			this.table(env, [localize('office.site.room', "Room"), localize('office.site.story', "Storey"), localize('office.site.floor', "Floor m²"), localize('office.site.glazing', "Glazing m²"), localize('office.site.sky', "Sky angle °"), localize('office.site.df', "Average DF %"), localize('office.site.notes', "Notes")],
-				rooms.map(r => [`${r.room} ${r.name}`, r.story, fixed(r.floorArea, 1), fixed(r.windowArea), fixed(r.skyAngle, 0), fixed(r.df), (r.notes ?? []).join('; ')]));
-			this.notes(env, daylight.notes as string[] | undefined);
-		}
-		const noise = this.siteResults.noise;
-		if (noise && !this.problems(noise)) {
-			const levels = ((noise.facades as { levels?: { l10?: number | null; screened?: string[] }[] } | undefined)?.levels ?? []);
-			const values = levels.map(l => l.l10).filter((v): v is number => typeof v === 'number');
-			append(env, $('p', undefined, localize('office.site.noiseSummary', "Facade L10,18h: {0} to {1} dB(A) at {2} points ({3} screened from every road).", values.length ? fixed(Math.min(...values), 1) : '-', values.length ? fixed(Math.max(...values), 1) : '-', String(levels.length), String(levels.filter(l => l.l10 === null).length))));
-			this.notes(env, noise.notes as string[] | undefined);
-		}
 	}
+
 
 	private renderSun(parent: HTMLElement, sun: Answer): void {
 		const path = (sun.path ?? []) as { time: string; azimuth: number; elevation: number }[];

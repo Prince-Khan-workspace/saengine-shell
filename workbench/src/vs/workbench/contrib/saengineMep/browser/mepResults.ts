@@ -5,8 +5,8 @@
 
 import { $, append } from '../../../../base/browser/dom.js';
 import { localize } from '../../../../nls.js';
-import { formatNumber } from '../../saengineSoil/browser/soilDocument.js';
-import { svg } from '../../saengineSoil/browser/soilLog.js';
+import { formatNumber } from '../../saengineProject/browser/fieldSpec.js';
+import { svg } from '../../saengineProject/browser/svg.js';
 import { formatUtilisation } from './mepDocument.js';
 import { CheckStatus, IMepCheck, statusRank } from './mepRead.js';
 

@@ -6,7 +6,7 @@
 import { $, addDisposableListener, append, EventType } from '../../../../base/browser/dom.js';
 import { DisposableStore } from '../../../../base/common/lifecycle.js';
 import { localize } from '../../../../nls.js';
-import { IFieldSpec } from '../../saengineSoil/browser/soilDocument.js';
+import { IFieldSpec } from '../../saengineProject/browser/fieldSpec.js';
 import { IMep } from './mepDocument.js';
 import { IMepFormHost, UNIT_MM } from './mepForm.js';
 

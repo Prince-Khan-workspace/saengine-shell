@@ -3,7 +3,7 @@
  *  Licensed under the AGPL-3.0-only license. See LICENSE in the repository root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { svg } from '../../saengineSoil/browser/soilLog.js';
+import { svg } from '../../saengineProject/browser/svg.js';
 import { IGridShape } from '../../../services/saengineProject/common/gridGeometry.js';
 
 /*

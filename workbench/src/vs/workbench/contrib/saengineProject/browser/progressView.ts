@@ -22,6 +22,7 @@ import { IKeybindingService } from '../../../../platform/keybinding/common/keybi
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import { IProgress, IProgressStep } from '../../../../platform/progress/common/progress.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
+import { thisProgram } from '../../../../platform/saengine/common/program.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
 import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js';
 import { IViewPaneOptions, ViewPane } from '../../../browser/parts/views/viewPane.js';
@@ -295,7 +296,7 @@ export class ProgressView extends ViewPane {
 		const now = Date.now();
 		const jobs = this.jobsService.jobs;
 		if (!jobs.length) {
-			append(list, $('.sa-progress-empty', undefined, localize('progress.empty', "Long jobs (Run All, Design Reinforcement, drawings, the report, imports) show their progress and their steps here.")));
+			append(list, $('.sa-progress-empty', undefined, thisProgram ? localize('progress.emptyProgram', "Long jobs show their progress and their steps here.") : localize('progress.empty', "Long jobs (Run All, Design Reinforcement, drawings, the report, imports) show their progress and their steps here.")));
 		}
 		for (const job of jobs) {
 			this.renderJob(list, job, now);

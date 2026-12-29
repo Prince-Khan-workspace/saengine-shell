@@ -8,7 +8,7 @@ import { Codicon } from '../../../../base/common/codicons.js';
 import { DisposableStore } from '../../../../base/common/lifecycle.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
-import { formatNumber } from '../../saengineSoil/browser/soilDocument.js';
+import { formatNumber } from '../../saengineProject/browser/fieldSpec.js';
 import { isRecord, optionalNumber, optionalString, records, strings } from './mepRead.js';
 import { resultSection, tiles } from './mepResults.js';
 

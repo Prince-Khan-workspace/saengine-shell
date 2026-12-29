@@ -424,6 +424,7 @@ CommandsRegistry.registerCommand(WORKBOOK_IMPORT_COMMAND, async (accessor, raw: 
 
 // The catalogue and the batches of `saengine.actions`: the browser service sends the unsaved texts
 // as overrides and applies the answer's texts to the text models itself (docs/actions.md).
+// The engine of a separate program has the actions that change its own parts.
 CommandsRegistry.registerCommand(ACTIONS_LIST_COMMAND, (accessor, raw: unknown) => {
 	const kind = str(bag(raw).kind);
 	return call(accessor, 'actions/list', kind ? { kind } : {});

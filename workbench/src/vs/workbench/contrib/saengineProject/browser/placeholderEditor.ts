@@ -17,7 +17,7 @@ import { CommandsRegistry, ICommandService } from '../../../../platform/commands
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IEditorOptions } from '../../../../platform/editor/common/editor.js';
 import type { ISuiteProgramLocation } from '../../../../platform/saengine/common/femSolver.js';
-import { ownsPart, programOfPart, thisProgram } from '../../../../platform/saengine/common/program.js';
+import { programOfPart, showsPart, thisProgram } from '../../../../platform/saengine/common/program.js';
 import { IStorageService } from '../../../../platform/storage/common/storage.js';
 import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
@@ -42,7 +42,7 @@ export const PLACEHOLDER_PARTS: readonly { readonly part: string; readonly descr
 /** The parts whose main file opens on this page: those, and the ones another program owns. */
 export const PAGE_PARTS: readonly string[] = [
 	...PLACEHOLDER_PARTS.map(p => p.part),
-	...ALL_PARTS.filter(p => p.mainFile && !ownsPart(thisProgram, p.id)).map(p => p.id),
+	...ALL_PARTS.filter(p => p.mainFile && !showsPart(thisProgram, p.id)).map(p => p.id),
 ];
 
 /** What a part's main file holds, for the page. */
@@ -144,7 +144,7 @@ export class PlaceholderEditor extends EditorPane {
 	}
 
 	private isForeign(): boolean {
-		return this.input instanceof PlaceholderEditorInput && !ownsPart(thisProgram, this.input.part);
+		return this.input instanceof PlaceholderEditorInput && !showsPart(thisProgram, this.input.part);
 	}
 
 	private render(): void {

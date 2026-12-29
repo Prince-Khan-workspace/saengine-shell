@@ -37,13 +37,17 @@ def write(source: Path, name: str, text: str) -> None:
 def test_owner_takes_the_longest_prefix_and_a_test_follows_its_file():
     project = CONTRIB + "saengineProject/"
     assert rule.owner(project + "browser/projectParts.ts") == "shared"
-    assert rule.owner(project + "browser/newBuildingModel.ts") == "hub"
-    assert rule.owner(project + "test/browser/newBuildingModel.test.ts") == "hub"
+    assert rule.owner(project + "browser/newBuildingModel.ts") == "app"
+    assert rule.owner(project + "test/browser/newBuildingModel.test.ts") == "app"
     assert rule.owner(project + "browser/exportsEditorInput.ts") == "shared"
-    assert rule.owner(project + "browser/actions.contribution.ts") == "hub"
+    assert rule.owner(project + "browser/actions.contribution.ts") == "app"
     ribbon = CONTRIB + "saengineRibbon/browser/"
-    assert rule.owner(ribbon + "u6eDataPanels.contribution.ts") == "hub"
+    assert rule.owner(ribbon + "u6eDataPanels.contribution.ts") == "app"
     assert rule.owner(ribbon + "ribbonActions.contribution.ts") == "shared"
+    mep = CONTRIB + "saengineMep/"
+    assert rule.owner(mep + "browser/mepEditor.ts") == "shared"
+    assert rule.owner(mep + "browser/fire.contribution.ts") == "fire"
+    assert rule.owner(mep + "test/browser/fireDocument.test.ts") == "shared"
     assert rule.owner("workbench/saengine.programs.desktop.ts") == "lists"
     assert rule.owner("base/common/uri.ts") == "shared"
     with pytest.raises(rule.UnknownFolder):
@@ -89,6 +93,12 @@ def test_baseline_can_only_get_shorter(source):
     assert rule.main([]) == 0
 
 
+def test_the_app_with_every_program_may_import_them(source):
+    name = CONTRIB + "saengineAi/browser/a.ts"
+    write(source, name, "import { X } from '../../saengineSoil/browser/x.js';\n")
+    assert rule.wrong_way() == set()
+
+
 def test_the_entry_lists_may_import_every_program(source):
     write(
         source,
@@ -99,4 +109,4 @@ def test_the_entry_lists_may_import_every_program(source):
 
 
 def test_the_workbench_keeps_the_rule():
-    assert rule.from_shared(rule.wrong_way(rule.SOURCE)) == set()
+    assert rule.wrong_way(rule.SOURCE) == set()

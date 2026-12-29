@@ -8,7 +8,8 @@ import { Emitter, Event } from '../../../../base/common/event.js';
 import { DisposableStore, IDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
-import { MenuId, MenuItemAction, SubmenuItemAction } from '../../../../platform/actions/common/actions.js';
+import { isIMenuItem, MenuId, MenuItemAction, MenuRegistry, SubmenuItemAction } from '../../../../platform/actions/common/actions.js';
+import { CommandsRegistry } from '../../../../platform/commands/common/commands.js';
 import { ContextKeyExpr, ContextKeyExpression, IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { ISaengineProgram, thisProgram } from '../../../../platform/saengine/common/program.js';
@@ -1124,13 +1125,32 @@ export function isRibbonHidden(contextKeyService: Pick<IContextKeyService, 'cont
 /** The tabs with tools for the project as a whole: a separate program has none of those tools. */
 const OVERVIEW_TABS: ReadonlySet<string> = new Set(CATALOG_TABS.filter(tab => tab.scope === 'overview').map(tab => tab.id));
 
+/** The tabs of the studies, which several programs have some of. */
+const STUDIES_TABS: ReadonlySet<string> = new Set(Object.keys(CATALOG_TAB_SCOPES).filter(tab => CATALOG_TAB_SCOPES[tab] === 'studies'));
+
+/** Whether this build has the command `id`; only the parts' own commands can be missing. */
+export function isCommandOfBuild(id: string): boolean {
+	return !id.startsWith('saengine.') || !!CommandsRegistry.getCommand(id);
+}
+
+/** A separate program has no window of the studies: its study tools stand on their tabs all the time. */
+function programTabs(tabs: readonly IRibbonTabDescriptor[]): readonly IRibbonTabDescriptor[] {
+	return tabs.filter(tab => !OVERVIEW_TABS.has(tab.id)).flatMap(tab => {
+		if (!STUDIES_TABS.has(tab.id)) {
+			return [tab];
+		}
+		const used = MenuRegistry.getMenuItems(tab.menuId).some(item => isIMenuItem(item) && isCommandOfBuild(item.command.id));
+		return used ? [{ ...tab, when: undefined, contextual: false }] : [];
+	});
+}
+
 /** Returns the ribbon tabs whose `when` rule matches the current context key state. */
 export function getVisibleRibbonTabs(
 	contextKeyService: Pick<IContextKeyService, 'contextMatchesRules'>,
 	tabs: readonly IRibbonTabDescriptor[] = RIBBON_TABS,
 	program: ISaengineProgram | null | undefined = thisProgram,
 ): readonly IRibbonTabDescriptor[] {
-	return tabs.filter(tab => (!tab.when || contextKeyService.contextMatchesRules(tab.when)) && !(program && OVERVIEW_TABS.has(tab.id)));
+	return (program ? programTabs(tabs) : tabs).filter(tab => !tab.when || contextKeyService.contextMatchesRules(tab.when));
 }
 
 /**

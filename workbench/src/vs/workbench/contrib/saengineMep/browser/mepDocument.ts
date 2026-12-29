@@ -8,7 +8,7 @@ import { IGridLine } from '../../../services/saengineProject/common/gridLabels.j
 import { GridGeometry, gridShapes, IGridShape } from '../../../services/saengineProject/common/gridGeometry.js';
 import { centroid, polygonArea } from '../../../../platform/saengine/common/geometry.js';
 import { codeSettingsStamp, FEM_CODE_TABLES_SOURCE, sourceStamp } from '../../../services/saengineProject/common/partSources.js';
-import { formatNumber } from '../../saengineSoil/browser/soilDocument.js';
+import { formatNumber } from '../../saengineProject/browser/fieldSpec.js';
 
 /*
  * The MEP part (`07 MEP/mep.json`): the equipment that loads the structure, the sleeves and
@@ -1526,10 +1526,7 @@ export interface IMepSummaryFile {
 export function mepSummaryFile(document: IMep, report: IMepReport, mepText: string, computed: Date, sourceTexts: IMepContextTexts): IMepSummaryFile {
 	// R3: with the code tables the checks read, the settings without the overrides of others.
 	const tables = report.codeTables ? new Set(report.codeTables) : undefined;
-	const stamps: { [part: string]: string } = Object.fromEntries(MEP_SOURCE_PARTS.map(part => {
-		const text = sourceTexts[part];
-		return [part, text === undefined ? '' : part === 'settings' && tables ? codeSettingsStamp(text, tables) : sourceStamp(text)];
-	}));
+	const stamps = summaryStamps(mepText, sourceTexts, tables);
 	if (tables) {
 		stamps[FEM_CODE_TABLES_SOURCE] = [...tables].sort().join(',') || '-';
 	}
@@ -1541,6 +1538,38 @@ export function mepSummaryFile(document: IMep, report: IMepReport, mepText: stri
 		clashes: report.clashes.length,
 		clashesOpen: report.clashes.filter(isOpenClash).length,
 		computed: computed.toISOString(),
-		source: { ...report.sources, ...stamps, mep: sourceStamp(mepText) },
+		source: { ...report.sources, ...stamps },
 	};
+}
+
+function summaryStamps(mepText: string, sourceTexts: IMepContextTexts, tables: ReadonlySet<string> | undefined): { [part: string]: string } {
+	const stamps: { [part: string]: string } = Object.fromEntries(MEP_SOURCE_PARTS.map(part => {
+		const text = sourceTexts[part];
+		return [part, text === undefined ? '' : part === 'settings' && tables ? codeSettingsStamp(text, tables) : sourceStamp(text)];
+	}));
+	stamps.mep = sourceStamp(mepText);
+	return stamps;
+}
+
+/**
+ * The summary as one program of 07 MEP writes it: `sections` (its own disciplines, by key) and, from
+ * Coordination, `coordination`, over what the others wrote to the file (`before`). Theirs stay only
+ * while `before` describes the files as they are now. Undefined when there is nothing to write: a
+ * discipline's section has no place without a coordination summary of the same files.
+ */
+export function mergeMepSummary(before: string | undefined, coordination: IMepSummaryFile | undefined, sections: { readonly [discipline: string]: object }, mepText: string, sourceTexts: IMepContextTexts): object | undefined {
+	let earlier: Partial<IMepSummaryFile> | undefined;
+	try {
+		earlier = before === undefined ? undefined : JSON.parse(before);
+	} catch {
+		earlier = undefined; // written anew
+	}
+	const source = earlier?.source;
+	const recorded = source?.[FEM_CODE_TABLES_SOURCE];
+	const now = summaryStamps(mepText, sourceTexts, recorded ? new Set(recorded.split(',')) : undefined);
+	const current = !!source && Object.keys(now).every(part => source[part] === now[part]);
+	if (!current) {
+		return coordination && { ...coordination, ...sections };
+	}
+	return { ...earlier, ...coordination, ...sections };
 }

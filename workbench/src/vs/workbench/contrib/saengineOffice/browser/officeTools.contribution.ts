@@ -14,7 +14,7 @@ import { EditorExtensions } from '../../../common/editor.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { OfficeTool } from './officeModel.js';
 import { OfficeToolsEditor } from './officeToolsEditor.js';
-import { OfficeToolsInput } from './officeToolsInput.js';
+import { OfficeToolsInput, registeredOfficeTools } from './officeToolsInput.js';
 
 /*
  * Alpha 9 L11, the office tools: the 4D programme, cost-driven optimisation, PDF takeoff, the site's
@@ -23,12 +23,13 @@ import { OfficeToolsInput } from './officeToolsInput.js';
  * walk mode, stills, 4D playback, terrain, sun, phases) are in its "..." menu (bimStudies.ts).
  */
 
+// Each program registers its own tools here (registerOfficeTools); the editor shows a tab for each.
 Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
 	EditorPaneDescriptor.create(OfficeToolsEditor, OfficeToolsInput.EDITOR_ID, localize('officeToolsEditorPane', "SAEngine Office Tools")),
 	[new SyncDescriptor(OfficeToolsInput)]
 );
 
-const COMMANDS: readonly [OfficeTool, string, ReturnType<typeof localize2>][] = [
+const COMMANDS: readonly (readonly [OfficeTool, string, ReturnType<typeof localize2>])[] = [
 	['schedule', 'saengine.office.schedule', localize2('saengine.office.schedule', "Office Tools: 4D Construction Programme")],
 	['cost', 'saengine.office.cost', localize2('saengine.office.cost', "Office Tools: Cost-Driven Optimisation")],
 	['takeoff', 'saengine.office.takeoff', localize2('saengine.office.takeoff', "Office Tools: 2D Takeoff from PDF Drawings")],
@@ -37,7 +38,8 @@ const COMMANDS: readonly [OfficeTool, string, ReturnType<typeof localize2>][] = 
 	['phasing', 'saengine.office.phasing', localize2('saengine.office.phasing', "Office Tools: Phases and Design Options")],
 ];
 
-for (const [tool, id, title] of COMMANDS) {
+function registerOfficeTool([tool, id, title]: typeof COMMANDS[number]): void {
+	registeredOfficeTools.add(tool);
 	registerAction2(class extends Action2 {
 		constructor() {
 			super({ id, title, category: localize2('saengine.category', "SAEngine"), f1: true, precondition: ContextKeyExpr.has('saengineProjectOpen') });
@@ -54,4 +56,9 @@ for (const [tool, id, title] of COMMANDS) {
 			}
 		}
 	});
+}
+
+/** Registers the commands and tabs of `tools`: those of the program that calls it. */
+export function registerOfficeTools(...tools: readonly OfficeTool[]): void {
+	COMMANDS.filter(([tool]) => tools.includes(tool)).forEach(registerOfficeTool);
 }

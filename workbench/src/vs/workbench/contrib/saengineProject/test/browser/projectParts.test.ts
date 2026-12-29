@@ -60,6 +60,23 @@ suite('SAEngine - project parts', () => {
 		}, { soil: true, others: [0, 0, 0] });
 	});
 
+	test('the pages of 07 MEP and of the architecture stand in the program that has them', () => {
+		const program = (id: string, parts: string[], homePart: string, mayEdit = {}) => ({ id, name: id, parts, homePart, mayEdit });
+		const pages = (part: string, of: ReturnType<typeof program>) => partSections(part, of).map(e => e.id).join(' ');
+		const hvac = program('hvac', [], 'mep', { mep: ['hvac', 'storyUses'] });
+		assert.deepStrictEqual({
+			hvac: [pages('mep', hvac), partGroups(PROJECT_PARTS, hvac).flatMap(g => g.parts.map(p => p.part.id))],
+			coordination: pages('mep', program('coordination', ['mep'], 'mep')),
+			floorPlan: pages('floorPlan', program('floorplan', ['floorPlan', 'structure'], 'floorPlan')),
+			bim: pages('bim', program('bim', ['bim'], 'bim')),
+		}, {
+			hvac: ['hvac', ['mep']],
+			coordination: 'coordination systems data results',
+			floorPlan: 'grids plan members architecture',
+			bim: '3d additions summary',
+		});
+	});
+
 	test('the entries under a part: which one the active editor shows', () => {
 		const entry = (part: string, id: string) => partSections(part, null).find(e => e.id === id)!;
 		const editor = (typeId: string, editorId?: string) => ({ typeId, editorId });

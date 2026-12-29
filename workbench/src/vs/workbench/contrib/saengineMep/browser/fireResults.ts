@@ -5,7 +5,7 @@
 
 import { $, append } from '../../../../base/browser/dom.js';
 import { localize } from '../../../../nls.js';
-import { formatNumber } from '../../saengineSoil/browser/soilDocument.js';
+import { formatNumber } from '../../saengineProject/browser/fieldSpec.js';
 import { fireFailures, fireStatusLabel, hazardLabel, IFireReport } from './fireDocument.js';
 import { openingsTable } from './hvacResults.js';
 import { IResultsHost, noteSection, resultSection, tiles, utilisationCell, value } from './mepResults.js';
