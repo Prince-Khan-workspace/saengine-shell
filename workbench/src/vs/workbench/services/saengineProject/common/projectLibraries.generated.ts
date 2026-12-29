@@ -46877,7 +46877,7 @@ export const REPORT_TEMPLATE_SCHEMA: IJSONSchema = {
 				logo: {
 					anyOf: [
 						{
-							pattern: '(?i)^[^:*?\\"<>|]+\\.(png|jpe?g)$',
+							pattern: '^[^:*?"<>|]+\\.([pP][nN][gG]|[jJ][pP][eE]?[gG])$',
 							type: 'string',
 						},
 						{
